@@ -1247,7 +1247,6 @@
         "taskfw/memory.py:MemoryStore.record",
         "taskfw/memory.py:MemoryStore.recall",
         "taskfw/memory.py:slim_row",
-        "taskfw/memory.py:MemoryStore._matching_slugs",
         "taskfw/memory.py:MemoryStore._fts_or_query",
         "taskfw/memory.py:_standing",
         "taskfw/config.py:DEFAULT_RECALL_LIMIT",
@@ -1257,7 +1256,8 @@
         "tests/test_memory.py:TestSupersede",
         "tests/test_memory.py:TestRecall",
         "tests/test_memory.py:TestUsageTracking",
-        "tests/test_context.py:TestLessons"
+        "tests/test_context.py:TestLessons",
+        "taskfw/memory.py:MemoryStore._matching_ranked"
       ],
       "invariants": [
         "Standing is DERIVED from the confirm/contradict links on every read and is never stored — a stored confidence would agree with whatever was typed",
@@ -1269,9 +1269,10 @@
         "Lives in the task database as one file rather than a second store; the memory-to-task citation is validated at the tool layer, NOT by a foreign key, so the single file is about having one source to check rather than about referential integrity. context._lessons_for depends on this: it opens a MemoryStore straight from store.conn when no instance is passed.",
         "Nothing is injected, but a memory now reaches an agent two ways: task_memory__recall, and the `lessons` section of a full tasks__context bundle (task:60ebca8e). Both are pulls — the agent called the tool — so the pull-not-push bargain is intact; what changed is that reading lessons back no longer depends on the agent independently remembering the recall tool exists. This supersedes the earlier invariant 'a memory reaches an agent only via task_memory__recall'.",
         "A malformed FTS5 query falls back to an unranked LIKE match rather than being treated as proof no memories exist",
-        "hit_count/last_hit are purely observational usage signals, not staleness inputs — nothing currently reads them to drive supersede/forget automation (see task:582dba10, open). They count DELIBERATE recalls only: context bundle assembly passes count_hit=False precisely so the signal task:582dba10 would consume stays uncontaminated by automatic reads."
+        "hit_count/last_hit are purely observational usage signals, not staleness inputs — nothing currently reads them to drive supersede/forget automation (see task:582dba10, open). They count DELIBERATE recalls only: context bundle assembly passes count_hit=False precisely so the signal task:582dba10 would consume stays uncontaminated by automatic reads.",
+        "recall(query, limit=N) returns the N best bm25 matches that satisfy the kind and superseded filters, in rank order. _matching_ranked is uncapped and the cut to N happens only after filtering and sorting; any LIMIT or window before that drops best matches (task:41fd0d04). The LIKE fallback is unranked."
       ],
-      "last_validated": "2026-08-25T13:41:15.798635+00:00",
+      "last_validated": "2026-12-01T12:50:35.707932+00:00",
       "module": "taskfw/memory.py",
       "name": "loop-memory-derived-standing",
       "related": [
@@ -2214,6 +2215,6 @@
     "note": "Architectural concepts, one or more per module. Ground truth is the code; this is a durable summary of what each module promises and what must stay true of it. The SysML model under models/ is derived FROM this, never the reverse — code -> concepts -> model, one direction only.",
     "repo": "task-framework",
     "seeded_at": "2026-08-01",
-    "updated_at": "2026-12-01T12:32:24.112976+00:00"
+    "updated_at": "2026-12-01T12:50:35.708027+00:00"
   }
 }

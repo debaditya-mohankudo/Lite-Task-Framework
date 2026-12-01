@@ -190,6 +190,29 @@ class TestRecall:
         stores[1].record("degrade-fts", LESSON, task)
         assert [m["slug"] for m in stores[1].recall("degrade")] == ["degrade-fts"]
 
+    def test_limit_keeps_the_best_matches_in_rank_order(self, stores, task):
+        """The best match is recorded last and sorts last by slug."""
+        for i in range(6):
+            stores[1].record(f"aaa-{i}", "one needle among many unrelated filler words", task)
+        stores[1].record("zzz-best", "needle needle needle needle needle", task)
+        rows, truncated = stores[1].recall_capped("needle", limit=2)
+        assert rows[0]["slug"] == "zzz-best"
+        assert len(rows) == 2 and truncated
+
+    def test_filters_apply_before_the_limit(self, stores, task):
+        """More higher-ranked rows of another kind, or superseded, than any
+        over-fetch window would hold must not hide the match that qualifies."""
+        for i in range(12):
+            stores[1].record(f"strong-{i}", "needle needle needle needle needle", task,
+                             kind="pitfall")
+        stores[1].record("weak-technique", "one needle among many unrelated filler words",
+                         task, kind="technique")
+        assert [m["slug"] for m in stores[1].recall("needle", kind="technique", limit=1)] \
+            == ["weak-technique"]
+        for i in range(12):
+            stores[1].supersede(f"strong-{i}", "weak-technique")
+        assert [m["slug"] for m in stores[1].recall("needle", limit=1)] == ["weak-technique"]
+
     def test_filters_by_kind(self, stores, task):
         stores[1].record("a-constraint", LESSON, task, kind="constraint")
         stores[1].record("a-technique", OTHER, task, kind="technique")

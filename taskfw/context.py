@@ -429,8 +429,7 @@ def _lessons_for(store: TaskStore, task: Task,
     introspection graded that ineffective, because a cap bounds volume and
     only a floor bounds quality — MAX_LESSONS is a volume limit now that the
     floor exists to do the job it was never able to do. Over-fetches
-    MAX_LESSONS*4, mirroring recall()'s own internal over-fetch multiplier,
-    so filtering still leaves room to fill the cap.
+    MAX_LESSONS*4, so filtering still leaves room to fill the cap.
     """
     query = _query_terms(task)
     if not query:

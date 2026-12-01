@@ -307,15 +307,11 @@ class MemoryStore:
         stay out of the returned rows. Neither affects ranking or counting.
         """
         limit = max(limit, 0)
-        ranked = self._matching_ranked(query, limit + 1) if query.strip() else None
-        slugs = [slug for slug, _ in ranked] if ranked is not None else None
+        ranked = self._matching_ranked(query) if query.strip() else None
+        if ranked is not None and not ranked:
+            return [], False
         sql = f"SELECT * FROM {self._source}"
         where, params = [], []
-        if slugs is not None:
-            if not slugs:
-                return [], False
-            where.append(f"slug IN ({','.join('?' * len(slugs))})")
-            params.extend(slugs)
         if kind:
             where.append("kind=?")
             params.append(kind)
@@ -323,17 +319,18 @@ class MemoryStore:
             where.append("superseded_by=''")
         if where:
             sql += " WHERE " + " AND ".join(where)
-        if slugs is None:
-            sql += " ORDER BY updated_at DESC"
-        sql += " LIMIT ?"
-        params.append(limit + 1)
-        rows = [self._hydrate(r) for r in self.conn.execute(sql, params).fetchall()]
-        if slugs is not None:
-            # _matching_slugs is already ranked by bm25 (best match first);
-            # the IN (...) clause above does not preserve that order, so
-            # re-sort by it here rather than falling back to recency.
-            rank = {slug: i for i, slug in enumerate(slugs)}
-            rows.sort(key=lambda m: rank.get(m["slug"], len(slugs)))
+        if ranked is None:
+            sql += " ORDER BY updated_at DESC LIMIT ?"
+            params.append(limit + 1)
+        found = self.conn.execute(sql, params).fetchall()
+        if ranked is not None:
+            # Rank order and the filters come from two places (the shared
+            # backend's index is a separate connection), so the cut to `limit`
+            # happens only after both are applied.
+            rank = {slug: i for i, (slug, _) in enumerate(ranked)}
+            found = sorted((r for r in found if r["slug"] in rank),
+                           key=lambda r: rank[r["slug"]])[:limit + 1]
+        rows = [self._hydrate(r) for r in found]
         truncated = len(rows) > limit
         rows = rows[:limit]
         if rows and count_hit:
@@ -377,18 +374,19 @@ class MemoryStore:
         except Exception as exc:
             _warn_quietly("memory recall candidates logging failed (%s)", exc)
 
-    def _matching_slugs(self, query: str, limit: int) -> list[str]:
-        return [slug for slug, _ in self._matching_ranked(query, limit)]
+    def _matching_ranked(self, query: str) -> list[tuple[str, float | None]]:
+        """Every match as (slug, bm25), best first; score is None on the LIKE fallback.
 
-    def _matching_ranked(self, query: str, limit: int) -> list[tuple[str, float | None]]:
-        """(slug, bm25) best first; score is None on the LIKE fallback."""
+        Uncapped on purpose: a window taken before the kind and superseded
+        filters can drop the best match that satisfies them.
+        """
         if self.fts:
             try:
                 with self._fts_index() as index:
                     rows = index.execute(
                         "SELECT slug, bm25(memories_fts) AS score FROM memories_fts "
-                        "WHERE memories_fts MATCH ? ORDER BY bm25(memories_fts) LIMIT ?",
-                        (self._fts_or_query(query), limit * 4),
+                        "WHERE memories_fts MATCH ? ORDER BY bm25(memories_fts)",
+                        (self._fts_or_query(query),),
                     ).fetchall()
                 return [(slug, round(score, 4)) for slug, score in rows]
             except sqlite3.OperationalError as exc:
@@ -397,8 +395,8 @@ class MemoryStore:
                 log.warning("memory FTS query failed, falling back to LIKE (%s)", exc)
         like = f"%{query}%"
         rows = self.conn.execute(
-            f"SELECT slug FROM {self._source} WHERE slug LIKE ? OR text LIKE ? LIMIT ?",
-            (like, like, limit * 4),
+            f"SELECT slug FROM {self._source} WHERE slug LIKE ? OR text LIKE ?",
+            (like, like),
         ).fetchall()
         return [(r["slug"], None) for r in rows]
 

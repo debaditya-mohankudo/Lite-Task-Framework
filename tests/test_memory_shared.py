@@ -150,6 +150,13 @@ def test_ranking_matches_the_task_database_store(store, tasks):
         assert got == want, query
 
 
+def test_limit_keeps_the_best_match(store):
+    for i in range(6):
+        store.record(f"aaa-{i}", "one needle among many unrelated filler words", "t1")
+    store.record("zzz-best", "needle needle needle needle needle", "t1")
+    assert store.recall("needle", limit=2)[0]["slug"] == "zzz-best"
+
+
 def test_bundle_lessons_mark_cross_project(store, tasks):
     elsewhere = tasks.save(Task(title="old work", scope="git:host/other"))
     here = tasks.save(Task(title="compile-time option search", scope="git:host/mine"))
