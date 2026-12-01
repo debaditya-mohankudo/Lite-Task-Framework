@@ -183,7 +183,9 @@
         "taskfw/mcp_server.py:concept__get",
         "tests/test_concept_tools.py:TestShapeHandling",
         "tests/test_concept_tools.py:TestTools",
-        "tests/test_concept_tools.py:test_a_payload_naming_only_some_list_entries_unions_not_replaces"
+        "tests/test_concept_tools.py:test_a_payload_naming_only_some_list_entries_unions_not_replaces",
+        "taskfw/concepts.py:slim_concept",
+        "tests/test_concept_tools.py:TestSlimRows"
       ],
       "invariants": [
         "concepts is a NAME-KEYED MAP on disk, never a list — a list is rejected at load with a message naming the problem rather than failing later with AttributeError",
@@ -194,9 +196,10 @@
         "repo is always an explicit argument — a store is never tied to whichever server is running",
         "save() writes with ensure_ascii=False — without it, every em-dash and non-ASCII character in an untouched concept gets re-escaped on any single-entry write, producing a whole-file diff for a one-entry change",
         "concept__get's found:True branch nests under concept: {...} rather than flattening fields onto the response, so \"found\" cannot collide with a real field name and a caller does not need to know which implementation answered the call",
-        "upsert merges at the LIST-ENTRY level, not just the field level: a payload naming contracts/invariants/evidence unions those entries with what's already stored (dedup by exact match) rather than replacing the list outright, so a caller updating one entry cannot silently drop the others it did not mention (task:706a498f, fixing a prior bug where any mention of the field replaced the whole list) — an explicit empty list still clears."
+        "upsert merges at the LIST-ENTRY level, not just the field level: a payload naming contracts/invariants/evidence unions those entries with what's already stored (dedup by exact match) rather than replacing the list outright, so a caller updating one entry cannot silently drop the others it did not mention (task:706a498f, fixing a prior bug where any mention of the field replaced the whole list) — an explicit empty list still clears.",
+        "slim_concept lives here but is applied only by the concept__list/search tools, never inside ConceptStore, whose reads stay full (task:e7a6b2f6; response shape in [[task-tool-response-shapes]])."
       ],
-      "last_validated": "2026-08-25T13:41:19.091905+00:00",
+      "last_validated": "2026-12-01T12:32:24.112869+00:00",
       "module": "taskfw/concepts.py",
       "name": "concept-store-name-keyed-map",
       "related": [
@@ -2211,6 +2214,6 @@
     "note": "Architectural concepts, one or more per module. Ground truth is the code; this is a durable summary of what each module promises and what must stay true of it. The SysML model under models/ is derived FROM this, never the reverse — code -> concepts -> model, one direction only.",
     "repo": "task-framework",
     "seeded_at": "2026-08-01",
-    "updated_at": "2026-12-01T12:20:49.490000+00:00"
+    "updated_at": "2026-12-01T12:32:24.112976+00:00"
   }
 }
