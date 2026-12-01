@@ -16,8 +16,8 @@ package DerivedValues {
     private import Foundation::ModelProvenance;
 
     @ModelProvenance {
-        derivedFromCommit = "efb896036c59a45badecace5ab0c8af68cfdbf4b";
-        derivedAt = "2026-11-26";
+        derivedFromCommit = "c056879f2cb48c47ef98141a44d126460416797d";
+        derivedAt = "2026-12-01";
         modelledPaths = (
             "taskfw/task.py",
             "taskfw/memory.py",

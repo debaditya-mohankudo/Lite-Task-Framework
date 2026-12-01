@@ -43,7 +43,7 @@ package Requirements {
     private import Foundation::ModelProvenance;
 
     @ModelProvenance {
-        derivedFromCommit = "a4ba0da8ec20ce9a4e81b31e6524a9edad0fd79b";
+        derivedFromCommit = "c056879f2cb48c47ef98141a44d126460416797d";
         derivedAt = "2026-12-01";
         modelledPaths = (
             "taskfw/scope.py",
