@@ -11,8 +11,10 @@ import pytest
 
 from taskfw.context import (
     CHAR_BUDGET, MAX_EDGES, MAX_LESSONS, TRIM_ORDER, _BUNDLE_SKELETON, _size, _build_context,
-    _related_candidates, TaskContext,
+    _related_candidates, TaskContext, _enforce_budget,
 )
+from taskfw import mcp_server as m
+from taskfw.task import new_id
 from taskfw.memory import MemoryStore
 from taskfw.task import ResolutionItem, Task
 from taskfw.store import TaskStore
@@ -586,3 +588,40 @@ class TestRecallObservability:
         assert memory.recall("sqlite migration", count_hit=False) == direct
         assert [tuple(r) for r in memory.conn.execute(
             "SELECT slug, hit_count FROM memories ORDER BY slug")] == [tuple(r) for r in hits]
+
+
+class TestSlimRelated:
+    """Neighbour rows are pointers: id, title, status, plus the way to the rest."""
+
+    TITLE = "rotate the signing certificate for renewal"
+
+    def _pair(self, store):
+        a = Task(id=new_id(), title=self.TITLE)
+        b = Task(id=new_id(), title=self.TITLE + " again")
+        store.save(a)
+        store.save(b)
+        return a, b
+
+    def test_rows_and_hint_in_the_bundle(self, store):
+        a, b = self._pair(store)
+        c = _build_context(store, a.id)
+        assert c["related"] == [{"id": b.id, "title": b.title, "status": b.status}]
+        assert "tasks__get" in c["related_hint"]
+
+    def test_no_hint_without_related_rows(self, store):
+        a = Task(id=new_id(), title="alone in the store")
+        store.save(a)
+        assert "related_hint" not in _build_context(store, a.id)
+
+    def test_hint_goes_when_related_is_trimmed(self):
+        bundle = {"related": [{"id": "x" * CHAR_BUDGET}], "related_hint": "h"}
+        assert _enforce_budget(bundle) == ["related"]
+        assert "related_hint" not in bundle
+
+    def test_create_returns_slim_candidates_with_the_hint(self, store, monkeypatch):
+        monkeypatch.setattr(m, "store", lambda: store)
+        self._pair(store)
+        out = m.tasks__create(title=self.TITLE)
+        assert {frozenset(r) for r in out["related_candidates"]} == {
+            frozenset({"id", "title", "status"})}
+        assert "tasks__get" in out["related_hint"]

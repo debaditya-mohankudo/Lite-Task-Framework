@@ -47,6 +47,31 @@ LIST_FIELDS = ("contracts", "invariants", "evidence", "related")
 RELATED_MAX = 3
 
 
+SLIM_DESCRIPTION_CHARS = 160
+
+#: Carried once per slim list/search response rather than on every row.
+SLIM_HINT = (
+    "rows are slim and a description ending in '…' is cut; concept__get(repo, name) "
+    "returns the full concept, including contracts and invariants"
+)
+
+
+def slim_concept(concept: dict) -> dict:
+    """Projection of a concept for concept__list/search: enough to choose, not to rely on.
+
+    Applied only at the tool edge, never inside ConceptStore: search matches on
+    full text and upsert merges into the stored lists.
+    """
+    description = " ".join(str(concept.get("description", "")).split())
+    if len(description) > SLIM_DESCRIPTION_CHARS:
+        description = description[:SLIM_DESCRIPTION_CHARS - 1].rstrip() + "…"
+    return {
+        "name": concept.get("name"),
+        "module": concept.get("module"),
+        "description": description,
+    }
+
+
 def _utcnow() -> str:
     return datetime.now(timezone.utc).isoformat()
 

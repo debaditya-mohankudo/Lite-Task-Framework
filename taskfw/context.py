@@ -113,9 +113,9 @@ GROOMING_TRIM_ORDER = (
 #: The shape of a full-verbosity bundle, in section order — see the module
 #: docstring's SECTIONS list. _build_context copies this fresh (dict(...)) and
 #: fills in every field on each call; nothing here is ever mutated or reused
-#: across calls. Deliberately excludes edges_truncated, truncated, and
-#: grooming_truncated: those three are conditional, added only when trimming
-#: actually happens, so a key present here would claim they are always part
+#: across calls. Deliberately excludes edges_truncated, truncated,
+#: grooming_truncated and related_hint: those are conditional, added only when
+#: they apply, so a key present here would claim they are always part
 #: of the shape when they are not.
 _BUNDLE_SKELETON: dict = {
     "verbosity": "full",
@@ -230,6 +230,11 @@ def _task_summary(task: Task) -> dict:
     }
 
 
+#: Names the way to what a slim related row leaves out. Present only beside a
+#: non-empty related list.
+RELATED_HINT = "related rows are id, title and status only; tasks__get(id) returns the full task"
+
+
 class TaskContext:
     """The interface callers depend on instead of _build_context/_related_candidates
     directly.
@@ -315,6 +320,8 @@ def _build_context(store: TaskStore, task_id: str, verbosity: str = "full",
     })
     if edges_dropped:
         bundle["edges_truncated"] = edges_dropped
+    if bundle["related"]:
+        bundle["related_hint"] = RELATED_HINT
 
     truncated = _enforce_budget(bundle)
     if truncated:
@@ -377,7 +384,8 @@ def _related_candidates(store: TaskStore, task: Task) -> list[dict]:
         t for t in candidates
         if _same_project(task.scope, t.scope) and _passes_floor(query, _query_terms(t))
     ]
-    return [_task_summary(t) for t in passing[:MAX_RELATED]]
+    # Slim on purpose: a neighbour is a pointer, not a task to work from.
+    return [{"id": t.id, "title": t.title, "status": t.status} for t in passing[:MAX_RELATED]]
 
 
 def _lessons_for(store: TaskStore, task: Task,
@@ -526,6 +534,8 @@ def _enforce_budget(bundle: dict) -> list[str]:
         dropped.append(section)
         if section == "graph":
             bundle.pop("edges_truncated", None)
+        if section == "related":
+            bundle.pop("related_hint", None)
     return dropped
 
 

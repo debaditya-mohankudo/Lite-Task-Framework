@@ -20,9 +20,9 @@ from mcp.server import MCPServer
 from taskfw import dispatcher, kitty_open, lifecycle
 from taskfw import scope as scope_mod
 from taskfw.accuracy import _task_grading, grooming_accuracy, loop_debt
-from taskfw.concepts import STORE_RELPATH, ConceptStore
+from taskfw.concepts import SLIM_HINT, STORE_RELPATH, ConceptStore, slim_concept
 from taskfw.config import DEFAULT_RECALL_LIMIT
-from taskfw.context import TaskContext
+from taskfw.context import RELATED_HINT, TaskContext
 from taskfw.db.connect import connect
 from taskfw.gitutil import head_sha, path_state
 from taskfw.grooming import Grooming
@@ -607,6 +607,7 @@ def tasks__create(
     candidates = TaskContext(store()).related(task)
     if candidates:
         result["related_candidates"] = candidates
+        result["related_hint"] = RELATED_HINT
         # Logged, never linked: the audit trail is "what was surfaced at
         # create time", so a later reviewer can see which candidates a task
         # was shown against without a tasks__link edge ever being written.
@@ -1356,10 +1357,18 @@ def tasks__active() -> dict[str, Any]:
 # why a store is never tied to whichever server happens to be running.
 # ---------------------------------------------------------------------------
 
+def _slim_concepts(concepts: list[dict]) -> dict[str, Any]:
+    return {"concepts": [slim_concept(c) for c in concepts], "hint": SLIM_HINT}
+
+
 @_tool()
 def concept__list(repo: str, module: str = "") -> dict[str, Any]:
-    """Architectural concepts for a repo, optionally filtered to one module."""
-    return {"concepts": ConceptStore(repo).list(module)}
+    """Architectural concepts for a repo, optionally filtered to one module.
+
+    Rows carry name, module and a short description only. Call concept__get
+    for the contracts and invariants of each concept the work touches.
+    """
+    return _slim_concepts(ConceptStore(repo).list(module))
 
 
 @_tool()
@@ -1389,8 +1398,12 @@ def concept__modules(repo: str) -> dict[str, Any]:
 
 @_tool()
 def concept__search(repo: str, query: str) -> dict[str, Any]:
-    """Substring search over name, module, description, contracts, and invariants."""
-    return {"concepts": ConceptStore(repo).search(query)}
+    """Substring search over name, module, description, contracts, and invariants.
+
+    Rows are slim, as in concept__list, so the text that matched may not be
+    visible in the row; concept__get shows it.
+    """
+    return _slim_concepts(ConceptStore(repo).search(query))
 
 
 @_tool()

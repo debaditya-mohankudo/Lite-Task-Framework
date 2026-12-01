@@ -81,6 +81,8 @@ concept__get(repo="<abs repo path>", name="<slug>")
 concept__uncovered(repo="<abs repo path>", modules=["<file>", "..."])
 ```
 
+`concept__list` and `concept__search` return slim rows (name, module, short description). `concept__get` every row whose module the task touches, even if its description looks irrelevant: contracts and invariants are only in the full record, and a search can match on text the row does not show.
+
 `repo` is always required for concept tools; skip silently if the repo has no store. Anything a concept surfaces (an invariant, a contract, a gap no concept covers) goes in `prior_art` with the slug.
 
 The bundle's `lessons` section is approximate and the first thing trimmed. If `lessons` is listed in `truncated`, or came back empty or thin for a task that plainly touches familiar ground, search loop memory directly:

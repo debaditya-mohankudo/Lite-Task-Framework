@@ -303,3 +303,39 @@ class TestTools:
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+class TestSlimRows:
+    """list/search return enough to choose a concept; concept__get returns the rest."""
+
+    LONG = "word " * 100
+
+    @pytest.fixture
+    def filled(self, repo) -> str:
+        ConceptStore(repo).upsert(concept(
+            "long-one", description=self.LONG, invariants=["needle must hold"]))
+        ConceptStore(repo).upsert(concept("short-one", module="taskfw/task.py"))
+        return str(repo)
+
+    @pytest.mark.parametrize("call", [
+        lambda r: m.concept__list(r),
+        lambda r: m.concept__search(r, "e"),
+    ])
+    def test_rows_are_name_module_description_with_a_hint(self, filled, call):
+        out = call(filled)
+        assert [set(c) for c in out["concepts"]] == [{"name", "module", "description"}] * 2
+        assert "concept__get" in out["hint"]
+
+    def test_a_cut_description_is_marked_and_a_short_one_is_not(self, filled):
+        long_row, short_row = m.concept__list(filled)["concepts"]
+        assert len(long_row["description"]) <= 160
+        assert long_row["description"].endswith("…")
+        assert short_row["description"] == concept()["description"]
+
+    def test_search_still_matches_text_the_row_does_not_show(self, filled):
+        assert [c["name"] for c in m.concept__search(filled, "needle")["concepts"]] == ["long-one"]
+
+    def test_get_returns_the_full_concept(self, filled):
+        full = m.concept__get(filled, "long-one")["concept"]
+        assert full["description"] == self.LONG
+        assert full["invariants"] == ["needle must hold"]

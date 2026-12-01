@@ -144,7 +144,7 @@ concept__list(repo="<abs repo path>")
 concept__search(repo="<abs repo path>", query="<module or idea>")
 ```
 
-Match against each concept's `module` field and note the slugs in `notes` or `tags`, so grooming and introspection can look them up without re-scanning. `repo` is always required — a store is never tied to whichever server is running.
+Both return slim rows (name, module, short description), which is enough here; `concept__get` a slug only if you need its contracts or invariants. Match against each concept's `module` field and note the slugs in `notes` or `tags`, so grooming and introspection can look them up without re-scanning. `repo` is always required — a store is never tied to whichever server is running.
 
 Skip silently if the repo has no store.
 

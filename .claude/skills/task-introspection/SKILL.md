@@ -196,9 +196,12 @@ tasks__log_skill_invocation(skill="task-introspection/step-8-concept-store", tas
 The store is a live body meant to grow, not just get corrected. A task leaves behind either a **change** (an existing concept was wrong or incomplete) or **growth** (a module had no concept and this task is the first to understand it well enough to write one).
 
 ```python
-concept__list(repo="<abs repo path>")
 concept__uncovered(repo="<abs repo path>", modules=["<files this task touched>"])
+concept__list(repo="<abs repo path>", module="<file>")     # once per touched file
+concept__get(repo="<abs repo path>", name="<slug>")        # each row returned
 ```
+
+Filter by module rather than listing the whole store. Rows are slim, so judge whether a concept is still true from `concept__get`, not from its row.
 
 For a module whose concept changed, or a module this task covered first:
 

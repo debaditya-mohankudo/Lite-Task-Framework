@@ -69,6 +69,7 @@
     {"subject": "tasks__edges", "predicate": "used_by", "object": "task-create"},
     {"subject": "tasks__set_active", "predicate": "used_by", "object": "task-create"},
     {"subject": "concept__list", "predicate": "used_by", "object": "task-create"},
+    {"subject": "concept__get", "predicate": "used_by", "object": "task-create"},
     {"subject": "concept__search", "predicate": "used_by", "object": "task-create"},
     {"subject": "tasks__context", "predicate": "used_by", "object": "task-grooming"},
     {"subject": "tasks__grooming_accuracy", "predicate": "used_by", "object": "task-grooming"},
