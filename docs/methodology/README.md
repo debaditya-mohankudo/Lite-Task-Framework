@@ -15,6 +15,7 @@ the thing itself. Package them per host however that host expects.
 | 3 | [Grooming](03-grooming.md) | Before implementation begins |
 | 4 | [Implementation](04-implementation.md) | While building |
 | 5 | [Introspection](05-introspection.md) | After a task closes |
+| 6 | [Triage](06-triage.md) | Before grooming: choosing which task is next |
 
 ## The loop
 

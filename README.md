@@ -91,6 +91,7 @@ package — then work through the loop with slash commands:
 
 | Skill | When to use it |
 |---|---|
+| `/task-triage` | Before grooming — picks the next task and sweeps the list for blocked, duplicate and stale ones. |
 | `/task-create` | Start a new task or epic. |
 | `/task-grooming` | Before implementing — pulls context, checks assumptions, records falsifiable risks. |
 | `/task-implementation` | While working — how to stay on track and finish clean. |

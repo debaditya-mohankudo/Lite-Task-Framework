@@ -31,7 +31,7 @@ SKILLS = ROOT / ".claude" / "skills"
 DOCS = ROOT / "docs" / "methodology"
 
 EXPECTED = {"task-create", "task-framework",
-            "task-grooming", "task-implementation", "task-introspection", "task-skills-audit"}
+            "task-grooming", "task-implementation", "task-introspection", "task-skills-audit", "task-triage"}
 
 #: Frontmatter every skill carries. `doc` is this repo's own convention: it
 #: names the methodology document that owns the skill's reasoning, which is

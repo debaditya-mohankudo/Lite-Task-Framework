@@ -10,12 +10,12 @@ doc: docs/methodology/README.md
 The lifecycle is a chain of five skills, each edited independently:
 
 ```
-task-framework → task-grooming → task-implementation → task-introspection
+task-framework → task-triage → task-grooming → task-implementation → task-introspection
 ```
 
-`task-framework` is the entry point. `task-create` is not a stage; it is the field reference `task-framework` step 2 links to. That makes five skills.
+`task-framework` is the entry point. `task-create` is not a stage; it is the field reference `task-framework` step 2 links to. `task-triage` runs before `task-grooming` and hands it one task. That makes six skills.
 
-Audit `/commit` (the global skill, `~/.claude/skills/commit/SKILL.md`) with them. It is not a lifecycle stage, but it is where the commit→task link is actually made, and its rules are the ones the lifecycle skills restate (and have contradicted: in the 2026-11-02 audit, task-framework claimed a hook recorded that link while /commit said none did). That is six skills to audit, plus this one.
+Audit `/commit` (the global skill, `~/.claude/skills/commit/SKILL.md`) with them. It is not a lifecycle stage, but it is where the commit→task link is actually made, and its rules are the ones the lifecycle skills restate (and have contradicted: in the 2026-11-02 audit, task-framework claimed a hook recorded that link while /commit said none did). That is seven skills to audit, plus this one.
 
 They reference each other constantly, and they sit on top of two things that move underneath them: [docs/methodology/](../../../docs/methodology/), which owns the reasoning, and `taskfw/mcp_server.py`, which owns the tool surface. Nothing keeps prose in sync with either.
 
