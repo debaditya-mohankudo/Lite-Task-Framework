@@ -158,6 +158,8 @@ Falsifiable is necessary, not enough. Before writing a risk, check three things:
 - **Nothing you can run or read now would settle it.** If something would, do it and write a clarification instead.
 - **This task's introspection will see it.** A prediction about a later task, or about how a person or agent will behave afterwards, is not a risk here. Put it in `other`, or in a follow-up task's motivation. If one is filed anyway, introspection can only grade it `wrong` / `not-observed`.
 
+If the risk names its own check ("falsifiable by listing X after the change"), add that check as a `resolution` verification item too. Implementation reads the checklist, not the risk text, so a check that exists only inside the risk gets run at grading time, after the bug has shipped (task:685aab32: the declared-vs-inferred cadence listing was never run, and five daily price series shipped as never-overdue `event`).
+
 ## Step 5 — Report
 
 ```python
