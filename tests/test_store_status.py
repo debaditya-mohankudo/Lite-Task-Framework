@@ -49,11 +49,28 @@ def _commit_store(repo):
     _git(repo, "commit", "-qm", "store")
 
 
+def _add_ignored_file(repo):
+    (repo / ".gitignore").write_text("__pycache__/\n")
+    (repo / STORE_DIR / "__pycache__").mkdir()
+    (repo / STORE_DIR / "__pycache__" / "store.pyc").write_text("x")
+
+
 def _status(repo):
     return m.concept__store_status(str(repo))
 
 
 class TestWarns:
+    def test_an_edit_still_warns_beside_ignored_files(self, repo):
+        _commit_store(repo)
+        _add_ignored_file(repo)
+        (repo / STORE_FILE).write_text('{"concepts": {"x": {}}}\n')
+        assert _status(repo)["state"] == "modified"
+
+    def test_an_untracked_store_still_warns_beside_ignored_files(self, repo):
+        _write_store(repo)
+        _add_ignored_file(repo)
+        assert _status(repo)["state"] == "untracked"
+
     def test_the_cli_graph_case_an_untracked_store_beside_committed_code(self, repo):
         _write_store(repo)
         out = _status(repo)
@@ -101,6 +118,30 @@ class TestSilent:
         out = _status(repo)
         assert out["state"] == "ignored"
         assert "warning" not in out
+
+    def test_ignored_files_beside_a_committed_store_do_not_make_it_ignored(self, repo):
+        """The ACME case: concept_store/ is also a package, so holds __pycache__."""
+        _commit_store(repo)
+        _add_ignored_file(repo)
+        assert _status(repo) == {"path": str(repo / STORE_DIR), "state": "clean"}
+
+    def test_only_the_store_file_being_ignored_is_ignored(self, repo):
+        (repo / STORE_DIR).mkdir()
+        (repo / STORE_DIR / "README.md").write_text("tracked\n")
+        _git(repo, "add", str(STORE_DIR / "README.md"))
+        _git(repo, "commit", "-qm", "readme")
+        (repo / ".gitignore").write_text(f"{STORE_FILE.as_posix()}\n")
+        _write_store(repo)
+        assert _status(repo)["state"] == "ignored"
+
+    def test_a_failing_ignore_check_is_no_git_not_clean(self, repo, monkeypatch):
+        _commit_store(repo)
+        _add_ignored_file(repo)
+        real = gitutil.run_git
+        monkeypatch.setattr(
+            gitutil, "run_git",
+            lambda argv, cwd: None if argv[0] == "check-ignore" else real(argv, cwd))
+        assert _status(repo)["state"] == "no_git"
 
     def test_outside_a_checkout_is_no_git_not_clean(self, tmp_path):
         _write_store(tmp_path)

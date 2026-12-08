@@ -1467,7 +1467,8 @@ def concept__store_status(repo: str) -> dict[str, Any]:
     a malformed concepts.json cannot make this check fail.
     """
     store_dir = (Path(repo).expanduser() / STORE_RELPATH).parent
-    state = (path_state(str(store_dir.parent), store_dir.name) or "no_git"
+    state = (path_state(str(store_dir.parent), store_dir.name,
+                        STORE_RELPATH.as_posix()) or "no_git"
              if store_dir.exists() else "absent")
     out: dict[str, Any] = {"path": str(store_dir), "state": state}
     if problem := _STORE_PROBLEMS.get(state):
