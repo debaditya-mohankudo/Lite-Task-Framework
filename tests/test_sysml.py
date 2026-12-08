@@ -23,6 +23,8 @@ EXPECTED = {"foundation.sysml", "requirements.sysml",
             "derived_values.sysml", "mcp_interface.sysml"}
 
 REQUIREMENT_DEF = re.compile(r"requirement\s+def\s+(\w+)")
+DOC_COMMENT = re.compile(r"doc\s*/\*(.*?)\*/", re.DOTALL)
+PROSE_PATH = re.compile(r"\b(?:taskfw|tests)/[A-Za-z0-9_/]+\.py\b")
 SATISFY = re.compile(r"satisfy\s+requirement\s+(\w+)\s+by\s+([\w.]+)\s*;")
 PART_DEF = re.compile(r"part\s+def\s+(\w+)")
 #: `part <name> : <Type>;` — the composition inside System.
@@ -42,6 +44,17 @@ def system() -> str:
 class TestPresence:
     def test_every_model_file_exists(self):
         assert {p.name for p in MODELS.glob("*.sysml")} == EXPECTED
+
+
+class TestProseCitations:
+    @pytest.mark.parametrize("name", sorted(EXPECTED))
+    def test_cited_paths_still_resolve(self, name):
+        """A doc comment naming a taskfw/ or tests/ file that was renamed or
+        removed goes stale with nothing else to catch it (task:4e2d5f28)."""
+        docs = "\n".join(DOC_COMMENT.findall((MODELS / name).read_text()))
+        missing = sorted(p for p in set(PROSE_PATH.findall(docs))
+                         if not (MODELS.parent / p).exists())
+        assert not missing, f"{name} doc comments cite paths that do not exist: {missing}"
 
 
 class TestSingleAllocation:

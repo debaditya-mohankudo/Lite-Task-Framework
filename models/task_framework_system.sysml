@@ -42,25 +42,6 @@ package TaskFrameworkSystem {
          * is the argument it has to answer. */
 
     private import Foundation::Foundation;
-    private import Foundation::ModelProvenance;
-
-    @ModelProvenance {
-        derivedFromCommit = "4ebaad54b8241f26462e8917bb386e348af2ffd5";
-        derivedAt = "2026-12-08";
-        modelledPaths = (
-            "taskfw/scope.py",
-            "taskfw/store.py",
-            "taskfw/task.py",
-            "taskfw/lifecycle.py",
-            "taskfw/mcp_server.py",
-            "taskfw/context.py",
-            "taskfw/backfill.py",
-            "taskfw/dispatcher/__init__.py",
-            "taskfw/dispatcher/chassis.py",
-            "taskfw/dispatcher/phase.py",
-            "taskfw/dispatcher/nudges.py"
-        );
-    }
 
     part def TaskStore {
         doc /* taskfw/store.py, taskfw/task.py. A task is ONE typed object

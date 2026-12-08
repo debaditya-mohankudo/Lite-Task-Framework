@@ -13,18 +13,6 @@ package DerivedValues {
          * no such test would be a second unenforced restatement of the same
          * claim — the failure mode this file exists to avoid, not repeat. */
 
-    private import Foundation::ModelProvenance;
-
-    @ModelProvenance {
-        derivedFromCommit = "c056879f2cb48c47ef98141a44d126460416797d";
-        derivedAt = "2026-12-01";
-        modelledPaths = (
-            "taskfw/task.py",
-            "taskfw/memory.py",
-            "taskfw/accuracy.py"
-        );
-    }
-
     calc def Progress {
         doc /* Transcribed from taskfw/task.py:Task.progress. (done, total)
              * counted from the resolution list on every read; never stored,

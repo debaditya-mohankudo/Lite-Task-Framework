@@ -1429,29 +1429,22 @@
         "mcp-portable-interface"
       ]
     },
-    "model-provenance-stamp-enforced-by-test": {
+    "model-prose-cited-paths-resolve": {
       "confidence": 0.8,
       "contracts": [
-        "test_prose_cited_paths_still_resolve scans each model file's doc /* ... */ comment blocks (not the whole file, so it never re-checks modelledPaths) for taskfw/*.py- and tests/*.py-shaped tokens and asserts each resolves on disk"
+        "TestProseCitations scans only doc /* ... */ blocks of each expected model file for taskfw/ and tests/ .py tokens and asserts each resolves on disk"
       ],
-      "created_at": "2026-08-23T15:12:08.438711+00:00",
-      "description": "Enforces the @ModelProvenance stamps every models/*.sysml package carries: each declares modelledPaths (the code it describes) and derivedFromCommit (the commit it was last read against), and this test checks both against git so a failure means the model has not been re-read since the modelled code moved -- not that the model is wrong. Bumping derivedFromCommit without re-reading the package would convert a useful drift signal into a lie, which the test's own docstring calls out as worse than having no stamp. As of task:4e2d5f28, a fourth check also catches drift in freeform doc-comment prose -- a file named in running text but never declared in modelledPaths, which the first three checks cannot see.",
+      "created_at": "2026-12-08T02:47:00.335949+00:00",
+      "description": "Every taskfw/*.py or tests/*.py path named in a models/*.sysml doc comment must exist, so a rename or split cannot leave model prose citing a missing file. This is the only mechanical link between model prose and the tree: it does not detect prose that has fallen behind code that still exists (provenance stamping was retired in task:a9e5ce25).",
       "evidence": [
-        "tests/test_model_provenance.py:test_stamp_matches_last_commit_touching_modelled_code",
-        "tests/test_model_provenance.py:test_modelled_paths_still_resolve",
-        "tests/test_model_provenance.py:test_prose_cited_paths_still_resolve",
-        "tests/test_model_provenance.py:_prose_cited_paths"
+        "tests/test_sysml.py:TestProseCitations"
       ],
       "invariants": [
-        "Every models/*.sysml file has an @ModelProvenance stamp with a derivedFromCommit of at least 7 hex characters and a non-empty modelledPaths list.",
-        "Every path in modelledPaths must exist in the working tree -- a cited path that was deleted is drift the commit-comparison check alone cannot catch, since git log over a deleted path still resolves and may match the stamp.",
-        "derivedFromCommit must equal (or be an ancestor consistent with) the last commit that touched any of modelledPaths, per `git log -1 -- <paths>`; a mismatch means the model is stale relative to the code, not necessarily wrong.",
-        "Checks skip gracefully (not fail) when not in a git checkout, when git log returns nothing for the paths, or when the stamped commit isn't present in a shallow clone's history.",
-        "modelledPaths (declared list) and doc-comment prose citations (freeform) are two distinct citation mechanisms enforced by separate checks -- test_prose_cited_paths_still_resolve is scoped to doc-comment text only, to avoid duplicating test_modelled_paths_still_resolve."
+        "A green suite says cited files exist, not that the prose about them is current; re-read the affected package when changing what it describes."
       ],
-      "last_validated": "2026-08-26T13:31:02.751431+00:00",
-      "module": "tests/test_model_provenance.py",
-      "name": "model-provenance-stamp-enforced-by-test",
+      "last_validated": "2026-12-08T02:47:00.335975+00:00",
+      "module": "tests/test_sysml.py",
+      "name": "model-prose-cited-paths-resolve",
       "related": [
         "sysml-doc-only-model-enforcement"
       ]
@@ -2216,6 +2209,6 @@
     "note": "Architectural concepts, one or more per module. Ground truth is the code; this is a durable summary of what each module promises and what must stay true of it. The SysML model under models/ is derived FROM this, never the reverse — code -> concepts -> model, one direction only.",
     "repo": "task-framework",
     "seeded_at": "2026-08-01",
-    "updated_at": "2026-12-08T02:42:19.362206+00:00"
+    "updated_at": "2026-12-08T02:47:00.411569+00:00"
   }
 }

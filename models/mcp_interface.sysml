@@ -38,16 +38,6 @@ package McpInterface {
          *     tools, not a structural feature of the ports those tools sit
          *     on. */
 
-    private import Foundation::ModelProvenance;
-
-    @ModelProvenance {
-        derivedFromCommit = "4ebaad54b8241f26462e8917bb386e348af2ffd5";
-        derivedAt = "2026-12-08";
-        modelledPaths = (
-            "taskfw/mcp_server.py"
-        );
-    }
-
     port def TasksPort {
         doc /* One item per tasks__* tool registered in taskfw/mcp_server.py. */
         item tasks__context;

@@ -21,16 +21,6 @@ package TaskLifecycle {
          * ALSO NOT MODELLED: closing a parent when all its children finish.
          * That is a cross-task side effect, not a same-task transition. */
 
-    private import Foundation::ModelProvenance;
-
-    @ModelProvenance {
-        derivedFromCommit = "356d33514a10e48dd96c576b0ef10663c7e89b9b";
-        derivedAt = "2026-10-11";
-        modelledPaths = (
-            "taskfw/lifecycle.py"
-        );
-    }
-
     state def TaskLifecycle {
         doc /* Transcribed from taskfw/lifecycle.py — see the package doc
              * for what is deliberately not modelled here. */

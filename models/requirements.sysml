@@ -40,32 +40,6 @@ package Requirements {
          * before this had nowhere to go. See LoopMemoryEvidenceRequirement. */
 
     private import TaskFrameworkSystem::*;
-    private import Foundation::ModelProvenance;
-
-    @ModelProvenance {
-        derivedFromCommit = "4ebaad54b8241f26462e8917bb386e348af2ffd5";
-        derivedAt = "2026-12-08";
-        modelledPaths = (
-            "taskfw/scope.py",
-            "taskfw/db/schema.py",
-            "taskfw/db/connect.py",
-            "taskfw/log.py",
-            "taskfw/lifecycle.py",
-            "taskfw/task.py",
-            "taskfw/store.py",
-            "taskfw/memory.py",
-            "taskfw/memory_shared.py",
-            "taskfw/context.py",
-            "taskfw/accuracy.py",
-            "taskfw/risk.py",
-            "taskfw/mcp_server.py",
-            "taskfw/backfill.py",
-            "taskfw/dispatcher/__init__.py",
-            "taskfw/dispatcher/chassis.py",
-            "taskfw/dispatcher/phase.py",
-            "taskfw/dispatcher/nudges.py"
-        );
-    }
 
     part system : System;
 
