@@ -41,8 +41,8 @@ package McpInterface {
     private import Foundation::ModelProvenance;
 
     @ModelProvenance {
-        derivedFromCommit = "a4ba0da8ec20ce9a4e81b31e6524a9edad0fd79b";
-        derivedAt = "2026-12-01";
+        derivedFromCommit = "4ebaad54b8241f26462e8917bb386e348af2ffd5";
+        derivedAt = "2026-12-08";
         modelledPaths = (
             "taskfw/mcp_server.py"
         );

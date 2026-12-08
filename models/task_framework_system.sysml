@@ -45,8 +45,8 @@ package TaskFrameworkSystem {
     private import Foundation::ModelProvenance;
 
     @ModelProvenance {
-        derivedFromCommit = "c056879f2cb48c47ef98141a44d126460416797d";
-        derivedAt = "2026-12-01";
+        derivedFromCommit = "4ebaad54b8241f26462e8917bb386e348af2ffd5";
+        derivedAt = "2026-12-08";
         modelledPaths = (
             "taskfw/scope.py",
             "taskfw/store.py",
