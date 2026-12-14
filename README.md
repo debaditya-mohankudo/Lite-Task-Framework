@@ -104,6 +104,18 @@ makes predictions; introspection grades them. That feedback edge is the part
 worth not skipping — skip it and the loop still runs, it just stops teaching
 you anything.
 
+## Checks
+
+```bash
+uv run pytest -q            # the test suite
+uv run ruff check taskfw    # lint
+uv run pyright              # types
+```
+
+Settings for all three are in `pyproject.toml`; ruff and pyright are held to
+`taskfw/` only, not `tests/`. If your task database is encrypted, sync with
+`uv sync --extra encrypted`: a bare `uv sync` removes the package that opens it.
+
 ## Recovering a missed commit link
 
 taskfw does not watch git: a commit is linked by `tasks__add_commit`, by

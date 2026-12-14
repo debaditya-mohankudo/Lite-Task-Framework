@@ -102,7 +102,7 @@ class ConceptStore:
     _meta: dict = field(default_factory=dict, init=False)
 
     def __post_init__(self) -> None:
-        self.repo = Path(self.repo).expanduser()
+        self.repo = self.repo.expanduser()
         self.load()
 
     # -- persistence --------------------------------------------------------

@@ -91,7 +91,7 @@ def backfill(repo: str, since: str | None = None, dry_run: bool = False,
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     parser.add_argument("--repo", default=".", help="Repository to scan (default: cwd)")
     parser.add_argument("--since", default=None, help="Only commits after this rev")
     parser.add_argument("--dry-run", action="store_true", help="Report without writing")

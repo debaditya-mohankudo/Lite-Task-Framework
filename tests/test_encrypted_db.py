@@ -84,3 +84,23 @@ def test_wrong_key_fails_with_a_clear_error(enc_path, tmp_path):
     (tmp_path / "memory.key").write_text("ef" * 32 + "\n")
     with pytest.raises(encrypted.EncryptedDBError, match="wrong key"):
         TaskStore(path)
+
+
+@pytest.mark.parametrize("opener", [encrypted.open_any, encrypted.open_encrypted])
+def test_the_callers_timeout_reaches_an_encrypted_connection(enc_path, opener):
+    """encdb ignores `timeout` on ciphertext and sets 5000 ms itself, so the caller's
+    value was silently lost: the kitty hook asks for 2 s and waited up to 5 (task:67c17870)."""
+    path, _ = enc_path
+    for seconds in (2, 0.5):
+        con = opener(path, readonly=True, timeout=seconds)
+        assert con.execute("PRAGMA busy_timeout").fetchone()[0] == seconds * 1000
+        con.close()
+
+
+def test_an_encdb_path_python_cannot_load_is_a_clear_error(tmp_path, monkeypatch):
+    src = tmp_path / "encdb.txt"
+    src.write_text("")
+    monkeypatch.setattr(encrypted, "_module", None)
+    monkeypatch.setenv("TASKFW_ENCDB_PATH", str(src))
+    with pytest.raises(encrypted.EncryptedDBError, match="TASKFW_ENCDB_PATH"):
+        encrypted._encdb()

@@ -22,6 +22,7 @@ Stdlib + typing_extensions + pydantic config, so ``dispatcher.phase`` can use
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import ConfigDict
@@ -47,7 +48,7 @@ class IntrospectionReport(TypedDict, total=False):
     other: list[str]
 
 
-def has_content(report: dict | None) -> bool:
+def has_content(report: Mapping[str, Any] | None) -> bool:
     """Whether the report carries at least one non-empty value.
 
     ``{}`` and ``{"new_knowledge": []}`` say nothing, so neither counts as an

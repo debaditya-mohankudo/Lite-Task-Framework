@@ -14,7 +14,7 @@ import functools
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from mcp.server import MCPServer
 
@@ -26,7 +26,7 @@ from taskfw.config import DEFAULT_RECALL_LIMIT
 from taskfw.context import RELATED_HINT, TaskContext
 from taskfw.db.connect import connect
 from taskfw.gitutil import head_sha, path_state
-from taskfw.grooming import Grooming
+from taskfw.grooming import Grooming, GroomingRisk
 from taskfw.introspection import IntrospectionReport, has_content
 from taskfw.log import get_logger
 from taskfw.memory import MemoryStore, Rejected, open_memory, slim_row
@@ -482,9 +482,10 @@ def _scoped(key: str, rows: list, limit: int, scope: str | None,
     if scope:
         extra = unscoped(limit + 1)
         if extra:
-            out["unscoped_not_listed"] = {"count": min(len(extra), limit)}
+            not_listed: dict[str, Any] = {"count": min(len(extra), limit)}
             if len(extra) > limit:
-                out["unscoped_not_listed"]["truncated"] = {"limit": limit}
+                not_listed["truncated"] = {"limit": limit}
+            out["unscoped_not_listed"] = not_listed
     return out
 
 
@@ -656,7 +657,7 @@ def _pop_text_match(pool: list, text: str, text_of: Callable[[Any], str]) -> Any
     return None
 
 
-def _merge_grooming_risks(current_raw: list | None, incoming_raw: list | None) -> list[dict]:
+def _merge_grooming_risks(current_raw: list | None, incoming_raw: list | None) -> list[GroomingRisk]:
     """Union current and incoming grooming risks by id — task:f24be6e4.
 
     Every other grooming key a payload carries replaces its list, and a key
@@ -720,7 +721,7 @@ def _merge_grooming_risks(current_raw: list | None, incoming_raw: list | None) -
             new_entry["id"] = new_id()
             merged.append(new_entry)
 
-    return merged
+    return cast(list[GroomingRisk], merged)
 
 
 def _keep_ticks(current: list[ResolutionItem], texts: list[str]) -> list[ResolutionItem]:
@@ -813,8 +814,8 @@ def tasks__update(
         # the whole object let a risks-only grading write erase every other
         # finding (task:adc1353b), as absent-means-[] once did to risks alone
         # (task:c0c5ff5f).
-        prior = current.grooming or {}
-        merged_grooming = {**prior, **grooming}
+        prior = current.grooming
+        merged_grooming: Grooming = {**prior, **grooming}
         if "risks" in grooming:
             merged_grooming["risks"] = _merge_grooming_risks(
                 prior.get("risks"), grooming["risks"])
@@ -1043,7 +1044,7 @@ def tasks__add_introspection(task_id: str, report: IntrospectionReport) -> dict[
     if report in task.introspection:
         return {"ok": True, "id": task_id, "reports": len(task.introspection),
                 "duplicate": True, "active_cleared": False}
-    task.introspection.append(report)
+    task.introspection.append(dict(report))
     store().save(task)
     workspace = _workspace()
     active_cleared = store().get_active(workspace) == task_id
@@ -1360,6 +1361,11 @@ def tasks__active() -> dict[str, Any]:
 # why a store is never tied to whichever server happens to be running.
 # ---------------------------------------------------------------------------
 
+def _concept_store(repo: str) -> ConceptStore:
+    """The store for a `repo` argument: tools take a string, ConceptStore takes a Path."""
+    return ConceptStore(Path(repo))
+
+
 def _slim_concepts(concepts: list[dict]) -> dict[str, Any]:
     return {"concepts": [slim_concept(c) for c in concepts], "hint": SLIM_HINT}
 
@@ -1371,7 +1377,7 @@ def concept__list(repo: str, module: str = "") -> dict[str, Any]:
     Rows carry name, module and a short description only. Call concept__get
     for the contracts and invariants of each concept the work touches.
     """
-    return _slim_concepts(ConceptStore(repo).list(module))
+    return _slim_concepts(_concept_store(repo).list(module))
 
 
 @_tool()
@@ -1387,7 +1393,7 @@ def concept__get(repo: str, name: str) -> dict[str, Any]:
     bare name (task:756c14db) — a second implementation with a different shape
     would have made removing that duplicate unsafe.
     """
-    concept = ConceptStore(repo).get(name)
+    concept = _concept_store(repo).get(name)
     if concept is None:
         return {"found": False, "error": f"No concept {name!r} in {repo}"}
     return {"found": True, "concept": concept}
@@ -1396,7 +1402,7 @@ def concept__get(repo: str, name: str) -> dict[str, Any]:
 @_tool()
 def concept__modules(repo: str) -> dict[str, Any]:
     """Every module that has at least one concept."""
-    return {"modules": ConceptStore(repo).modules()}
+    return {"modules": _concept_store(repo).modules()}
 
 
 @_tool()
@@ -1406,7 +1412,7 @@ def concept__search(repo: str, query: str) -> dict[str, Any]:
     Rows are slim, as in concept__list, so the text that matched may not be
     visible in the row; concept__get shows it.
     """
-    return _slim_concepts(ConceptStore(repo).search(query))
+    return _slim_concepts(_concept_store(repo).search(query))
 
 
 @_tool()
@@ -1426,7 +1432,7 @@ def concept__upsert(repo: str, concept: dict, remove: dict | None = None) -> dic
     `not_found` and the rest of the call still applies; copy the exact text
     from concept__get. An unknown field in `remove` is an error.
     """
-    store_ = ConceptStore(repo)
+    store_ = _concept_store(repo)
     try:
         not_found = store_.unmatched_removals(concept.get("name", ""), remove)
         merged = store_.upsert(concept, remove=remove)
@@ -1441,7 +1447,7 @@ def concept__upsert(repo: str, concept: dict, remove: dict | None = None) -> dic
 @_tool()
 def concept__delete(repo: str, name: str) -> dict[str, Any]:
     """Remove a concept. Returns deleted=False when it was not there."""
-    return {"ok": True, "deleted": ConceptStore(repo).delete(name)}
+    return {"ok": True, "deleted": _concept_store(repo).delete(name)}
 
 
 @_tool()
@@ -1452,7 +1458,7 @@ def concept__uncovered(repo: str, modules: list[str]) -> dict[str, Any]:
     the thing that actually lapses: a store stays accurate about what it
     describes while silently falling behind what exists.
     """
-    return {"uncovered": ConceptStore(repo).uncovered(modules)}
+    return {"uncovered": _concept_store(repo).uncovered(modules)}
 
 
 @_tool()

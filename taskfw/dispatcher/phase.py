@@ -9,9 +9,10 @@ out of sync with the checklist or grooming/introspection history it reads.
 from __future__ import annotations
 
 from taskfw.introspection import has_content
+from taskfw.task import Task
 
 
-def is_groomed(task) -> bool:
+def is_groomed(task: Task) -> bool:
     """Whether task has been through a grooming pass.
 
     A task is groomed exactly when its grooming findings are non-empty —
@@ -23,7 +24,7 @@ def is_groomed(task) -> bool:
     return bool(task.grooming)
 
 
-def is_introspected(task) -> bool:
+def is_introspected(task: Task) -> bool:
     """Whether task has at least one introspection report with content.
 
     An empty ``{}`` is not a pass (taskfw.introspection.has_content), so it
@@ -36,7 +37,7 @@ def is_introspected(task) -> bool:
     return any(has_content(r) for r in task.introspection)
 
 
-def is_implemented(task) -> bool:
+def is_implemented(task: Task) -> bool:
     """Whether task's resolution checklist is complete — status-independent.
 
     The pure predicate, extracted so finish_reminder_nudge and task_phase
@@ -51,7 +52,7 @@ def is_implemented(task) -> bool:
     return total > 0 and done == total
 
 
-def task_phase(task) -> dict[str, bool]:
+def task_phase(task: Task) -> dict[str, bool]:
     """Where a task stands in the grooming -> implementation -> introspection loop.
 
     Fully derived from fields the task already carries — never a stored

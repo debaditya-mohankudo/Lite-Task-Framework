@@ -162,7 +162,7 @@ class MemoryStore:
         self._write(slug, text, task_id, kind)
         log.info("memory %s: %s kind=%s from task=%s",
                  slug, "updated" if existing else "recorded", kind, task_id)
-        return self.get(slug, include_superseded=True)
+        return self._written(slug)
 
     def _write(self, slug: str, text: str, task_id: str, kind: str) -> None:
         with transaction(self.conn):
@@ -216,7 +216,7 @@ class MemoryStore:
             raise Rejected("A memory cannot supersede itself.")
         self._mark_superseded(slug, by)
         log.info("memory %s: superseded by %s", slug, by)
-        return self.get(slug, include_superseded=True)
+        return self._written(slug)
 
     def _mark_superseded(self, slug: str, by: str) -> None:
         with transaction(self.conn):
@@ -265,6 +265,12 @@ class MemoryStore:
         memory = self._hydrate(row)
         if memory["superseded_by"] and not include_superseded:
             return None
+        return memory
+
+    def _written(self, slug: str) -> dict:
+        """A memory this store has just written, so it is there to read back."""
+        memory = self.get(slug, include_superseded=True)
+        assert memory is not None, f"memory {slug!r} vanished after it was written"
         return memory
 
     def recall(self, query: str = "", kind: str = "", limit: int = DEFAULT_RECALL_LIMIT,

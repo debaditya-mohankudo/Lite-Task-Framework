@@ -79,6 +79,7 @@ class Store:
             "INSERT INTO tabs(task_id, window_id, tab_id, socket, cwd, model) VALUES (?,?,?,?,?,?)",
             (task_id, window_id, tab_id, socket, cwd, model))
         self.db.commit()
+        assert cur.lastrowid is not None  # always set by an INSERT that did not raise
         return cur.lastrowid
 
     def backfill_session(self, *, socket: str, window_id: int, session_id: str) -> bool:

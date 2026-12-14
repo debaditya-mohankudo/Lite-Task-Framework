@@ -276,7 +276,9 @@ class Launcher:
             return prior, "resumed"
         if not self.model and not self.task_model:
             return None, "not-chosen"
-        return models.pick(self.model, lambda: self.task_model(task_id), self.model_reason)
+        # pick calls the lambda only without a caller's model, and then task_model is set (line above).
+        return models.pick(self.model, lambda: self.task_model(task_id),  # pyright: ignore[reportOptionalCall]
+                           self.model_reason)
 
     def _launch(self, task_id: str, worktree: str, resume_session: str | None,
                 prompt: str | None = None) -> int:

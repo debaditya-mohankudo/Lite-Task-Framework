@@ -19,6 +19,7 @@ from typing import Any
 
 from taskfw.dispatcher.phase import is_groomed, is_implemented, is_introspected
 from taskfw.memory import MemoryStore
+from taskfw.task import Task
 
 
 def _lesson_texts(report: dict) -> list[str]:
@@ -57,7 +58,7 @@ def introspection_nudge(report: dict, task_id: str, memory: MemoryStore) -> str 
     )
 
 
-def finish_nudge(task) -> str | None:
+def finish_nudge(task: Task) -> str | None:
     """Advisory nudge for any call that moved a task to done, or None when there's nothing to say.
 
     Host-agnostic replacement for the reminder claude-hooks' external
@@ -70,7 +71,7 @@ def finish_nudge(task) -> str | None:
     return f"task:{task.id} closed with no introspection report yet. Consider running /task-introspection."
 
 
-def finish_reminder_nudge(task) -> str | None:
+def finish_reminder_nudge(task: Task) -> str | None:
     """Advisory nudge for tasks__check_item/tasks__update, or None when there's nothing to say.
 
     Stateless by design: this checks the task's current resolution/status on
@@ -114,7 +115,7 @@ def stale_memory_nudge(memory: dict[str, Any]) -> str | None:
             f"consider task_memory__supersede or reviewing its evidence.")
 
 
-def ungroomed_progress_nudge(task) -> str | None:
+def ungroomed_progress_nudge(task: Task) -> str | None:
     """Advisory nudge for tasks__check_item/tasks__update, or None when there's nothing to say.
 
     Fires when checklist progress exists (at least one resolution item
@@ -142,7 +143,7 @@ def ungroomed_progress_nudge(task) -> str | None:
     )
 
 
-def ungroomed_start_nudge(task) -> str | None:
+def ungroomed_start_nudge(task: Task) -> str | None:
     """Advisory nudge for tasks__set_active, or None when there's nothing to say — task:0b9de163.
 
     The pre-work counterpart of ungroomed_progress_nudge. That one fires only

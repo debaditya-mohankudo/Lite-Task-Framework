@@ -45,6 +45,8 @@ def _encdb() -> ModuleType:
                 f"{src} not found; set TASKFW_ENCDB_PATH to cli-graph's mac/encdb.py"
             )
         spec = importlib.util.spec_from_file_location("_taskfw_encdb", src)
+        if spec is None or spec.loader is None:
+            raise EncryptedDBError(f"{src} is not a Python module; TASKFW_ENCDB_PATH must name a .py file")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         _module = mod
@@ -55,9 +57,12 @@ def open_encrypted(path: Path | str, *, readonly: bool = False, timeout: float =
     """A sqlite3-shaped connection to an encrypted DB (errors arrive as sqlite3's)."""
     mod = _encdb()
     try:
-        return mod.open_db(path, readonly=readonly)
+        con = mod.open_db(path, readonly=readonly)
     except mod.EncDBError as e:
         raise EncryptedDBError(str(e)) from e
+    # open_db takes a timeout but drops it for ciphertext and sets its own 5 s, so set ours here.
+    con.execute(f"PRAGMA busy_timeout={round(timeout * 1000)}")
+    return con
 
 
 def open_any(path: Path | str, *, readonly: bool = False, timeout: float = 5.0):

@@ -283,7 +283,7 @@
         "transaction(conn) commits on success and rolls back on any exception"
       ],
       "created_at": "2026-08-01T00:00:00+00:00",
-      "description": "connect() is the only place connection pragmas are set, and runs migrations once per database path. WAL, busy_timeout, and foreign_keys are applied here rather than left to callers because several processes write the same file concurrently.",
+      "description": "connect() is the only place the task database's pragmas are set, and runs migrations once per database path. WAL, busy_timeout, and foreign_keys are applied here rather than left to callers because several processes write the same file concurrently. One pragma is also set below it: db/encrypted.py applies the caller's timeout as busy_timeout on ciphertext, which is what a plain sqlite3.connect(timeout=) already does (task:67c17870).",
       "evidence": [
         "taskfw/db/connect.py:connect",
         "tests/test_foundation.py:TestConnectionPragmas"
@@ -293,7 +293,7 @@
         "WAL is skipped for :memory:, where it does not apply",
         "Migration runs at most once per path per process"
       ],
-      "last_validated": "2026-08-01T00:00:00+00:00",
+      "last_validated": "2026-12-14T00:23:33.042435+00:00",
       "module": "taskfw/db/connect.py",
       "name": "connection-pragmas-single-point",
       "related": [
@@ -396,7 +396,8 @@
       "confidence": 0.8,
       "contracts": [
         "open_any(path) returns a sqlite3 connection for a plain file and a sqlite3-shaped adapter for ciphertext.",
-        "Every failure raises EncryptedDBError naming what to fix; there is no fallback to a plain open."
+        "Every failure raises EncryptedDBError naming what to fix; there is no fallback to a plain open.",
+        "The caller's timeout becomes PRAGMA busy_timeout on an encrypted connection; encdb's own open_db drops it and sets 5000 ms, and its key check while opening still waits up to that 5 s (task:67c17870)."
       ],
       "created_at": "2026-11-11T20:07:20.964856+00:00",
       "description": "Opens an encrypted (SQLCipher) tasks.db by loading cli-graph's mac/encdb.py by path, so there is one opener and one key file (secrets/memory.key). Plain files never import it and open with stdlib sqlite3 as before.",
@@ -407,7 +408,7 @@
         "taskfw holds no copy of the key and no second implementation of the opener.",
         "apsw errors reach callers as sqlite3.OperationalError/IntegrityError, so the FTS5 fallbacks in store.py and memory.py still work on ciphertext."
       ],
-      "last_validated": "2026-11-11T20:07:20.965282+00:00",
+      "last_validated": "2026-12-14T00:23:20.158248+00:00",
       "module": "taskfw/db/encrypted.py",
       "name": "encrypted-db-opens-through-shared-opener",
       "related": [
@@ -2210,6 +2211,6 @@
     "note": "Architectural concepts, one or more per module. Ground truth is the code; this is a durable summary of what each module promises and what must stay true of it. The SysML model under models/ is derived FROM this, never the reverse — code -> concepts -> model, one direction only.",
     "repo": "task-framework",
     "seeded_at": "2026-08-01",
-    "updated_at": "2026-12-14T00:05:21.041160+00:00"
+    "updated_at": "2026-12-14T00:23:33.042524+00:00"
   }
 }

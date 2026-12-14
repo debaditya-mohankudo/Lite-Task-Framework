@@ -66,6 +66,7 @@ work.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from taskfw.log import get_logger
 from taskfw.memory import MEMORY_RELATIONSHIPS, MemoryStore, open_memory, slim_row
@@ -331,7 +332,8 @@ def _build_context(store: TaskStore, task_id: str, verbosity: str = "full",
     return bundle
 
 
-def _graph(store: TaskStore, task: Task) -> dict:
+def _graph(store: TaskStore, task: Task) -> tuple[dict[str, Any], dict[str, int]]:
+    """(graph, dropped): `dropped` counts the edges cut from each direction, empty when none were."""
     parent = store.get(task.parent) if task.parent else None
     edges = store.edges(task.id)
     out, inc = edges["outgoing"], edges["incoming"]

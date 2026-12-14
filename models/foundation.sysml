@@ -18,7 +18,9 @@ package Foundation {
          *      SQLite file concurrently, so this is correctness, not tuning.
          *      The file may be SQLCipher ciphertext (task:8b0561d1): connect()
          *      opens it through taskfw/db/encrypted.py:open_any and then
-         *      applies the same pragmas, so the rule is unchanged. The one
+         *      applies the same pragmas, so the rule is unchanged. open_any
+         *      itself only honours its timeout argument, which on ciphertext
+         *      takes a busy_timeout pragma (task:67c17870). The one
          *      other opener is taskfw/memory_shared.py, for the memory database
          *      named by TASKFW_MEMORY_DB: taskfw does not own that file, so it
          *      sets busy_timeout only and never migrates it or changes its

@@ -33,7 +33,8 @@ stdlib only), so ``task.py`` can depend on it without a cycle.
 from __future__ import annotations
 
 import json
-from typing import Any, NotRequired
+from collections.abc import Mapping
+from typing import Any, NotRequired, cast
 
 from pydantic import ConfigDict
 from typing_extensions import TypedDict
@@ -76,7 +77,7 @@ class Grooming(TypedDict, total=False):
 GROOMING_FIELDS: tuple[str, ...] = tuple(Grooming.__annotations__)
 
 
-def normalise(raw: dict | None) -> dict[str, Any]:
+def normalise(raw: Mapping[str, Any] | None) -> Grooming:
     """``raw`` with every off-schema key folded into ``other``.
 
     Schema keys pass through untouched, so this is the identity on anything
@@ -95,4 +96,4 @@ def normalise(raw: dict | None) -> dict[str, Any]:
             folded.append(f"{key}: {text}")
     if folded:
         out["other"] = list(out.get("other") or []) + folded
-    return out
+    return cast(Grooming, out)
