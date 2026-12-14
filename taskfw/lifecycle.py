@@ -67,11 +67,11 @@ class Ruling:
         return self.allowed
 
     @classmethod
-    def ok(cls) -> "Ruling":
+    def ok(cls) -> Ruling:
         return cls(True)
 
     @classmethod
-    def deny(cls, rule: str, reason: str) -> "Ruling":
+    def deny(cls, rule: str, reason: str) -> Ruling:
         return cls(False, rule, reason)
 
 

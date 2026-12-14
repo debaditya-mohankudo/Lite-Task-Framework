@@ -11,9 +11,10 @@ neither owns the rules.
 from __future__ import annotations
 
 import functools
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from mcp.server import MCPServer
 
@@ -30,9 +31,11 @@ from taskfw.introspection import IntrospectionReport, has_content
 from taskfw.log import get_logger
 from taskfw.memory import MemoryStore, Rejected, open_memory, slim_row
 from taskfw.risk import coerce, normalise_text
-from taskfw.scope import derive as derive_scope, for_create as scope_for_create, for_repo as scope_for_repo
-from taskfw.task import ResolutionItem, Task, new_id
+from taskfw.scope import derive as derive_scope
+from taskfw.scope import for_create as scope_for_create
+from taskfw.scope import for_repo as scope_for_repo
 from taskfw.store import TaskStore
+from taskfw.task import ResolutionItem, Task, new_id
 
 log = get_logger(__name__)
 
@@ -54,7 +57,7 @@ _PACKAGE_REPO = str(Path(__file__).resolve().parents[1])
 #: (task:0bcc56f1). This forks git at import, a deliberate exception to
 #: "importing never touches disk" — the store is still not opened.
 _LOADED_SHA: str | None = head_sha(_PACKAGE_REPO)
-_STARTED_AT = datetime.now(timezone.utc).isoformat(timespec="seconds")
+_STARTED_AT = datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def store() -> TaskStore:
@@ -918,11 +921,11 @@ def _seconds_since_last_decision(task_id: str) -> float | None:
     if not ts:
         return None
     try:
-        recorded = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        recorded = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
     except ValueError:
         log.warning("unparseable decision ts task=%s ts=%r", task_id, ts)
         return None
-    return (datetime.now(timezone.utc) - recorded).total_seconds()
+    return (datetime.now(UTC) - recorded).total_seconds()
 
 
 def _waited_field(task_id: str) -> str:

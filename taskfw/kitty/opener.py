@@ -22,15 +22,16 @@ from __future__ import annotations
 import glob
 import os
 import shutil
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Callable, Mapping
 
+from taskfw.config import DB_PATH
+
+from . import worktrees
 from .adapter import KittyAdapter, KittyError, KittyVersionMismatch, normalize_socket
 from .launcher import Launcher, check_install, log, mcp_choice, plain_tab_result, task_model_reader
-from taskfw.config import DB_PATH
 from .store import Store
-from . import worktrees
 
 SOCKET_GLOB = "/tmp/kitty-*"
 
@@ -186,7 +187,8 @@ def open_plain(cwd: str | None = None, *, socket: str | None = None, env: Mappin
         if not live:
             return _not_opened("no kitty socket: not inside kitty and no /tmp/kitty-* found" if not candidates
                                else (problem or "kitty is not running"))
-        preferred = normalize_socket(socket or env["KITTY_LISTEN_ON"]) if (socket or env.get("KITTY_LISTEN_ON")) else None
+        wanted = socket or env.get("KITTY_LISTEN_ON")
+        preferred = normalize_socket(wanted) if wanted else None
         if preferred in live:
             target = preferred
         elif len(live) == 1:

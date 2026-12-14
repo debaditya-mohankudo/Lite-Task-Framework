@@ -18,7 +18,8 @@ after the block exits with no exception and a result the caller marked `ok`
 """
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from taskfw.log import get_logger
 
@@ -106,7 +107,7 @@ class tool_called:
         self.post = post
         self.result: Any = {}
 
-    def __enter__(self) -> "tool_called":
+    def __enter__(self) -> tool_called:
         if self.pre:
             self.pre()
         return self

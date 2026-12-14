@@ -15,7 +15,7 @@ gets recorded as the source. Never drive `/model` into a tab: it rewrites the us
 from __future__ import annotations
 
 import re
-from typing import Callable
+from collections.abc import Callable
 
 SONNET_5 = "claude-sonnet-5"
 SONNET_5_5 = "claude-sonnet-5-5"

@@ -13,8 +13,8 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Callable, Mapping, Sequence
 
 PINNED_VERSION = "0.50.0"
 KITTEN_TIMEOUT_S = 20
@@ -47,7 +47,7 @@ class Window:
     is_self: bool = False
 
 
-def _run(argv: Sequence[str]) -> "subprocess.CompletedProcess[str]":
+def _run(argv: Sequence[str]) -> subprocess.CompletedProcess[str]:
     """A kitten that is missing, unrunnable or wedged is the same to callers as an unreachable
     kitty: a typed KittyUnreachable, never FileNotFoundError or a hang."""
     try:
@@ -98,11 +98,11 @@ class KittyAdapter:
         if check_version:
             self.check_version()
 
-    def _kitten(self, *args: str) -> "subprocess.CompletedProcess[str]":
+    def _kitten(self, *args: str) -> subprocess.CompletedProcess[str]:
         """Run `kitten @ --to <socket> ...`; a missing or wedged kitten is a KittyUnreachable."""
         return self._runner([self.kitten, "@", "--to", self.socket, *args])
 
-    def _raise(self, p: "subprocess.CompletedProcess[str]") -> None:
+    def _raise(self, p: subprocess.CompletedProcess[str]) -> None:
         err = (p.stderr or "").strip()
         if "Failed to connect" in err or "no such file or directory" in err.lower():
             raise KittyUnreachable(err)

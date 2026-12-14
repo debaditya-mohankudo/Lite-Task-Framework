@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from taskfw.log import get_logger
@@ -73,7 +73,7 @@ def slim_concept(concept: dict) -> dict:
 
 
 def _utcnow() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _check_remove(remove: dict | None) -> dict[str, list[str]]:
@@ -111,7 +111,7 @@ class ConceptStore:
     def path(self) -> Path:
         return self.repo / STORE_RELPATH
 
-    def load(self) -> "ConceptStore":
+    def load(self) -> ConceptStore:
         if not self.path.exists():
             log.debug("concept store: no file at %s", self.path)
             self._concepts, self._meta = {}, {}

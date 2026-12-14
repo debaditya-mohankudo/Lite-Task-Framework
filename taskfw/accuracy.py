@@ -36,8 +36,8 @@ from typing import Any
 
 from taskfw.log import get_logger
 from taskfw.risk import GROOMING_GRADES, RISK_KEYS, coerce, normalise_text
-from taskfw.task import Task
 from taskfw.store import TaskStore
+from taskfw.task import Task
 
 log = get_logger(__name__)
 

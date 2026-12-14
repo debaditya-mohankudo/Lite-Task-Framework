@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from taskfw.memory import MemoryStore
 from taskfw.dispatcher.phase import is_groomed, is_implemented, is_introspected
+from taskfw.memory import MemoryStore
 
 
 def _lesson_texts(report: dict) -> list[str]:
@@ -87,7 +87,10 @@ def finish_reminder_nudge(task) -> str | None:
     if not is_implemented(task) or task.status != "open":
         return None
     _, total = task.progress
-    return f"task:{task.id} has all {total} resolution item(s) checked but is still open. Call tasks__finish when the work is done."
+    return (
+        f"task:{task.id} has all {total} resolution item(s) checked but is still open. "
+        "Call tasks__finish when the work is done."
+    )
 
 
 def stale_memory_nudge(memory: dict[str, Any]) -> str | None:

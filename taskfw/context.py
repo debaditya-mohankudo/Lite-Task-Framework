@@ -70,8 +70,8 @@ import re
 from taskfw.log import get_logger
 from taskfw.memory import MEMORY_RELATIONSHIPS, MemoryStore, open_memory, slim_row
 from taskfw.scope import local_root
-from taskfw.task import Task
 from taskfw.store import TaskStore
+from taskfw.task import Task
 
 log = get_logger(__name__)
 

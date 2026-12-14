@@ -9,9 +9,9 @@ lock error under load rather than an obvious failure.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 from taskfw import config
 from taskfw.db.encrypted import open_any

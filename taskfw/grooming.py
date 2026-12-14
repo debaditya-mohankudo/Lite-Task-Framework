@@ -33,10 +33,10 @@ stdlib only), so ``task.py`` can depend on it without a cycle.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, NotRequired
 
 from pydantic import ConfigDict
-from typing_extensions import NotRequired, TypedDict
+from typing_extensions import TypedDict
 
 from taskfw.risk import WrongReason
 

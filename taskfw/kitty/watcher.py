@@ -65,9 +65,10 @@ def _note(path: str, kind: str, window_id, task_id, store: str, exc: BaseExcepti
         return
     try:
         with log:
-            log.write(("%s writer not started kind=%s window=%s task=%s store=%s: %s: %s\n" % (
-                time.strftime("%Y-%m-%dT%H:%M:%S"), kind, window_id, task_id, store,
-                type(exc).__name__, exc)).encode("utf-8", "replace"))
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%S")
+            line = (f"{stamp} writer not started kind={kind} window={window_id} task={task_id} "
+                    f"store={store}: {type(exc).__name__}: {exc}\n")
+            log.write(line.encode("utf-8", "replace"))
     except Exception:
         pass
 

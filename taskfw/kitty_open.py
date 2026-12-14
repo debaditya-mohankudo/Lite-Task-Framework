@@ -14,7 +14,8 @@ import shlex
 import subprocess
 import sys
 import unicodedata
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 #: Env override: a shell-split argv that replaces `python -m taskfw.kitty.launcher`.
 CMD_ENV = "TASKFW_KITTY_OPEN_CMD"
@@ -99,7 +100,10 @@ def open_task(
     model: str = "",
     model_reason: str = "",
 ) -> dict[str, Any]:
-    """Run `taskfw.kitty.launcher open --worktree <worktree> <task_id> [--prompt P] [--isolate|--no-isolate] [--model M [--model-reason R]]`; never raises.
+    """Run the launcher's `open` for one task; never raises.
+
+    The command is `taskfw.kitty.launcher open --worktree <worktree> <task_id>
+    [--prompt P] [--isolate|--no-isolate] [--model M [--model-reason R]]`.
 
     Returns {status, window_id, socket, reason, worktree, isolated, model, model_source}, status one of
     opened / exists / not_opened. `runner` is injectable so tests never fork.

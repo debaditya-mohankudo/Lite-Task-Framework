@@ -14,10 +14,11 @@ from __future__ import annotations
 import json
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
-from taskfw.grooming import Grooming, normalise as normalise_grooming
+from taskfw.grooming import Grooming
+from taskfw.grooming import normalise as normalise_grooming
 
 TASK_STATUSES = ("open", "blocked", "done", "abandoned")
 
@@ -51,7 +52,7 @@ def new_id() -> str:
 
 
 def utcnow() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
 
 @dataclass
@@ -116,7 +117,7 @@ class Task:
         return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Task":
+    def from_dict(cls, data: dict) -> Task:
         """Build a Task from a plain dict, tolerating unknown and missing keys.
 
         Unknown keys are dropped rather than raising: a store written by a newer
@@ -137,7 +138,7 @@ class Task:
         return cls(**clean)
 
     @classmethod
-    def from_json(cls, raw: str | None) -> "Task":
+    def from_json(cls, raw: str | None) -> Task:
         return cls.from_dict(json.loads(raw) if raw else {})
 
     # -- derived ------------------------------------------------------------

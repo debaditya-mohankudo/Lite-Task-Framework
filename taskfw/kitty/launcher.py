@@ -17,16 +17,16 @@ import shutil
 import sys
 import tempfile
 import time
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Callable, Mapping
 
 from taskfw.config import DB_PATH
 from taskfw.kitty_open import bad_parent, report_back
 from taskfw.log import get_logger
 
+from . import models, worktrees
 from .adapter import KittyAdapter, KittyError
 from .store import Store
-from . import models, worktrees
 
 DEFAULT_HOOKS = Path(__file__).resolve().parent / "hooks.json"
 DEFAULT_WATCHER = Path(__file__).resolve().parent / "watcher.py"
@@ -352,7 +352,8 @@ def main(argv: list[str] | None = None, *, env: Mapping[str, str] = os.environ) 
             p.add_argument("--fresh", action="store_true")
     sub.add_parser("list")
     pl = sub.add_parser("plain", help="open a claude tab that belongs to no task; prints the window id")
-    pl.add_argument("--cwd", default=None, help="directory holding the .claude/skills to use; default: the current directory")
+    pl.add_argument("--cwd", default=None,
+                    help="directory holding the .claude/skills to use; default: the current directory")
     pl.add_argument("--prompt", default=None, help="initial prompt handed to claude as its argument")
     pl.add_argument("--title", default=None, help="tab title")
     pl.add_argument("--model", default=None, help="claude --model for the tab; default: chosen from the prompt")

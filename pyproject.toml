@@ -5,6 +5,8 @@ description = "Portable task tracking for AI coding agents — MCP-native, host-
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=2.3.0",
+    "pydantic>=2.12.0",
+    "typing-extensions>=4.13.0",
 ]
 
 [project.scripts]
@@ -33,8 +35,25 @@ packages = ["taskfw"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+# `select` is explicit because ruff's default set changes between versions.
+# BLE001 and S110 stay out: the kitty hook and watcher swallow errors on purpose.
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "E501", "F", "I", "UP", "B"]
+
+[tool.pyright]
+include = ["taskfw"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.11"
+
 [dependency-groups]
 dev = [
     "anyio>=4.14.2",
+    "pyright>=1.1.414",
     "pytest>=9.1.1",
+    "ruff>=0.17.7",
 ]

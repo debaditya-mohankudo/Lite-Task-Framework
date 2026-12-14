@@ -23,10 +23,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import sqlite3
 import subprocess
 import sys
-from typing import IO, Mapping
+from collections.abc import Mapping
+from typing import IO
 
 from .adapter import KittyAdapter, normalize_socket
 from .store import Store
