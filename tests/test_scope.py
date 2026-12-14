@@ -149,6 +149,19 @@ class TestLocalRoot:
         scope_mod.reset_cache()
         assert scope_mod.local_root("git:github.com/someone/else") is None
 
+    def test_the_root_is_the_workspaces_not_the_cwds(self, tmp_path, monkeypatch):
+        """task:b6edc688 — the guard asked about TASKFW_SCOPE's repo and the
+        answer came from the cwd's, so scope A was handed B's root. Pointed at
+        a subdirectory, because the override need not name a toplevel."""
+        a = git_repo(tmp_path / "a", "git@github.com:Org/Alpha.git")
+        b = git_repo(tmp_path / "b", "git@github.com:Org/Beta.git")
+        (a / "sub").mkdir()
+        monkeypatch.setenv("TASKFW_SCOPE", str(a / "sub"))
+        monkeypatch.chdir(b)
+        scope_mod.reset_cache()
+        assert scope_mod.local_root("git:github.com/org/alpha") == str(a.resolve())
+        assert scope_mod.local_root("git:github.com/org/beta") is None
+
 
 class TestCreateScope:
     """A new task belongs to the repo its work is in, not the one the session began in.

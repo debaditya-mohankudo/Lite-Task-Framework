@@ -72,10 +72,10 @@ _cache: dict[str, str] = {}
 
 #: `local_root`'s git toplevel, memoised on exactly the terms `_cache` above
 #: states. Same subprocess cost, same unchanging answer, same key — the
-#: resolved directory — because the toplevel is a property of where we are
-#: standing, not of the scope string we were asked about (task:de2b48b1).
-#: Keying it on the scope instead would survive a chdir and hand back the
-#: previous checkout's root, which is the one answer `local_root` refuses.
+#: resolved directory — because the toplevel is a property of the
+#: directory, not of the scope string we were asked about (task:de2b48b1).
+#: Keying it on the scope instead would survive a change of workspace and hand
+#: back the previous checkout's root, which is the one answer `local_root` refuses.
 #: Holds None for a directory with no readable toplevel, so a failure is
 #: remembered rather than re-forked on every call.
 _toplevel_cache: dict[str, str | None] = {}
@@ -323,16 +323,17 @@ def local_root(scope: str) -> str | None:
     where one is knowable from here:
 
       path:<abs>   -> that directory, if it still exists
-      git:<id>     -> the git toplevel of cwd, but ONLY when <id> is also this
-                      workspace's scope. A `git:` scope names a repo, not a
-                      checkout; which checkout is the reader's, and the only
-                      one this process can point at is its own.
+      git:<id>     -> the git toplevel of `workspace()`, but ONLY when <id> is
+                      also that directory's scope. A `git:` scope names a repo,
+                      not a checkout; which checkout is the reader's, and the
+                      only one this process can point at is its workspace's.
       hint:<raw>   -> nothing resolvable, by construction
       '' unscoped  -> not recorded, never invented
 
     Never raises and never guesses: a foreign `git:` scope returns None rather
     than the current repo's root, because a wrong path is worse than an
-    absent one.
+    absent one. The workspace is read once, so the directory the guard approves
+    is the directory the root comes from (task:b6edc688).
     """
     if scope.startswith(PATH):
         root = scope[len(PATH):]
@@ -340,8 +341,10 @@ def local_root(scope: str) -> str | None:
             return root if Path(root).is_dir() else None
         except OSError:
             return None
-    if scope.startswith(GIT) and derive() == scope:
-        return _toplevel(os.getcwd())
+    if scope.startswith(GIT):
+        here = workspace()
+        if derive(here) == scope:
+            return _toplevel(here)
     return None
 
 
@@ -354,7 +357,7 @@ def _toplevel(cwd: str) -> str | None:
     to fork this on every call, which put ~20 ms on every full
     `tasks__context` bundle, the sole pull path an agent has (task:de2b48b1).
 
-    Deliberately reached only from inside `local_root`'s `derive() == scope`
+    Deliberately reached only from inside `local_root`'s `derive(here) == scope`
     guard, which stays outside the cache: a foreign `git:` scope must never
     consult this at all, or a cached root would be exactly the borrowed
     answer the guard exists to prevent.
