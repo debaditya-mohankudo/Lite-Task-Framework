@@ -1,4 +1,4 @@
-from taskfw.dashboard import Row, detail_lines, load_rows, summary_line
+from taskfw.dashboard import Row, detail_lines, load_rows, scroll_window, summary_line
 from taskfw.store import TaskStore
 from taskfw.task import ResolutionItem, Task
 
@@ -45,3 +45,13 @@ def test_task_colour_is_stable_distinct_and_kitty_commands_well_formed():
     assert task_rgb("4dc8ab15") != task_rgb("9ace1d98")
     out = kitty_swatches([(3, 0, (1, 2, 3))])
     assert out.startswith(b"\x1b_Ga=d,d=A,q=2\x1b\\") and b"\x1b[4;1H" in out and b"AQID" in out
+
+
+def test_scroll_window_clamps_to_the_text():
+    assert scroll_window(27, 10, 0) == (0, 10)
+    assert scroll_window(27, 10, 5) == (5, 15)
+    assert scroll_window(27, 10, 99) == (17, 27)  # never past the last line
+    assert scroll_window(27, 10, -4) == (0, 10)
+    assert scroll_window(6, 10, 3) == (0, 6)  # a brief that fits is unchanged
+    start, end = scroll_window(6, 0, 3)
+    assert start == end  # no room: nothing is drawn

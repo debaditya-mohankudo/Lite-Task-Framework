@@ -35,6 +35,7 @@ SERVER_MEMORY_DB = os.environ.get("CLAUDE_SERVER_MEMORY_DB", os.path.expanduser(
 
 BUTTON = "[ Refresh ]"
 SWATCH_X, TEXT_X = 1, 4  # inside the left border: two cells for the colour swatch, one space
+PAGE_LINES = 8
 KITTY = bool(os.environ.get("KITTY_WINDOW_ID")) or "kitty" in os.environ.get("TERM", "")
 
 
@@ -169,7 +170,14 @@ def _sides(scr, y: int, w: int) -> None:
         scr.addch(y, w - 2, curses.ACS_VLINE | curses.A_DIM)
 
 
-def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: Row | None, loaded: str) -> None:
+def scroll_window(total: int, avail: int, offset: int) -> tuple[int, int]:
+    """Clamp a scroll offset so the window [offset, offset+avail) stays inside `total` lines."""
+    return (m := max(min(offset, total - avail), 0)), m + min(avail, total)
+
+
+def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: Row | None, loaded: str,
+          dscroll: int = 0) -> int:
+    """Draw one frame; returns the details scroll offset after clamping."""
     scr.erase()
     h, w = scr.getmaxyx()
     mode = "all projects" if all_scopes else "this project"
@@ -184,7 +192,7 @@ def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: 
     if w > len(BUTTON) + len(stamp) + 4:
         scr.addnstr(0, w - 1 - len(BUTTON), BUTTON, len(BUTTON), curses.A_REVERSE)
         scr.addnstr(0, w - 1 - len(BUTTON) - len(stamp), stamp, len(stamp), curses.A_DIM)
-    scr.addnstr(h - 1, 0, " ↑↓ select   r/F5 refresh   a scope   q quit " + error, w - 1, curses.A_DIM)
+    scr.addnstr(h - 1, 0, " ↑↓ select   PgUp/PgDn scroll   r/F5 refresh   a scope   q quit " + error, w - 1, curses.A_DIM)
     swatches: list[tuple[int, int, tuple[int, int, int]]] = []
     _edge(scr, 2, w, "┌", "┐", "tasks")
     for i, row in enumerate(rows):
@@ -209,11 +217,15 @@ def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: 
         _edge(scr, top - 1, w, "┌", "┐", "details")
         for y in range(top, h - 2):
             _sides(scr, y, w)
-        for j, line in enumerate(detail_lines(rows[sel], w - 6)):
-            if top + j >= h - 2:
-                break
-            scr.addnstr(top + j, 2, line, w - 5, curses.A_BOLD if j == 0 else 0)
+        lines = detail_lines(rows[sel], w - 6)
+        avail = max(h - 2 - top, 0)
+        dscroll, end = scroll_window(len(lines), avail, dscroll)
+        for j, line in enumerate(lines[dscroll:end]):
+            scr.addnstr(top + j, 2, line, w - 5, curses.A_BOLD if dscroll + j == 0 else 0)
         _edge(scr, h - 2, w, "└", "┘")
+        if len(lines) > avail:
+            more = f" {dscroll + 1}-{end}/{len(lines)} " + ("↓ " if end < len(lines) else "")
+            scr.addnstr(h - 2, max(w - 2 - len(more), 1), more, len(more), curses.A_DIM)
     else:
         scr.addnstr(3, 1, "no tasks", w - 2)
     scr.refresh()
@@ -221,6 +233,7 @@ def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: 
         # After curses has flushed, so the image lands on the finished frame.
         sys.stdout.buffer.write(kitty_swatches(swatches))
         sys.stdout.buffer.flush()
+    return dscroll
 
 
 def _run(scr, store: TaskStore, scope: str) -> None:
@@ -233,6 +246,7 @@ def _run(scr, store: TaskStore, scope: str) -> None:
     curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_PRESSED)
     scr.timeout(REFRESH_SECONDS * 1000)
     all_scopes, sel, rows, error, active, loaded = True, 0, [], "", None, ""
+    dscroll, shown = 0, ""
     reload = True
     while True:
         if reload:
@@ -243,7 +257,10 @@ def _run(scr, store: TaskStore, scope: str) -> None:
             except Exception as exc:  # a locked DB must not kill the view
                 error = f"· read failed: {exc}"
             sel = min(sel, max(len(rows) - 1, 0))
-        _draw(scr, rows, sel, all_scopes, error, active, loaded)
+        current = rows[sel].task.id if rows else ""
+        if current != shown:  # a different task starts at the top of its brief
+            dscroll, shown = 0, current
+        dscroll = _draw(scr, rows, sel, all_scopes, error, active, loaded, dscroll)
         key = scr.getch()
         reload = True
         if key == ord("q"):
@@ -252,6 +269,9 @@ def _run(scr, store: TaskStore, scope: str) -> None:
             sel, reload = min(sel + 1, max(len(rows) - 1, 0)), False
         elif key in (curses.KEY_UP, ord("k")):
             sel, reload = max(sel - 1, 0), False
+        elif key in (curses.KEY_NPAGE, curses.KEY_PPAGE):
+            dscroll += PAGE_LINES if key == curses.KEY_NPAGE else -PAGE_LINES
+            reload = False
         elif key == curses.KEY_MOUSE:
             try:
                 _, mx, my, _, _ = curses.getmouse()
