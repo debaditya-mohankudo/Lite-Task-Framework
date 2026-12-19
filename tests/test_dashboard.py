@@ -24,16 +24,8 @@ def test_lines_fit_width_and_show_checklist():
     assert all(len(line) <= 200 for line in detail_lines(row, 50))
 
 
-def test_active_task_is_latest_activation_and_scope_is_short(tmp_path):
-    import sqlite3
-    from taskfw.dashboard import active_task_id, short_scope
-    db = tmp_path / "sm.db"
-    c = sqlite3.connect(db)
-    c.execute("CREATE TABLE server_memory (ts REAL, type TEXT, ref TEXT)")
-    c.executemany("INSERT INTO server_memory VALUES (?,?,?)", [(1, "task", "aaa"), (3, "task", "bbb"), (4, "prompt", None)])
-    c.commit(); c.close()
-    assert active_task_id(str(db)) == "bbb"
-    assert active_task_id(str(tmp_path / "missing.db")) is None
+def test_short_scope():
+    from taskfw.dashboard import short_scope
     assert short_scope("git:github.com/o/repo") == "repo"
     assert short_scope("path:/a/kittyhook") == "kittyhook"
     assert short_scope("") == "-"
@@ -56,22 +48,3 @@ def test_scroll_window_clamps_to_the_text():
     start, end = scroll_window(6, 0, 3)
     assert start == end  # no room: nothing is drawn
 
-
-def test_done_latest_task_shows_no_active(tmp_path, monkeypatch):
-    import sqlite3
-    from taskfw import dashboard
-    db = tmp_path / "sm.db"
-    c = sqlite3.connect(db)
-    c.execute("CREATE TABLE server_memory (ts REAL, type TEXT, ref TEXT)")
-    store = TaskStore(tmp_path / "t.db")
-    t = Task(title="t", status="open")
-    store.save(t)
-    c.execute("INSERT INTO server_memory VALUES (1,'task',?)", (t.id,))
-    c.commit(); c.close()
-    monkeypatch.setattr(dashboard, "SERVER_MEMORY_DB", str(db))
-    monkeypatch.setattr(dashboard.active_task_id, "__defaults__", (str(db),))
-    assert dashboard.active_row(store).task.id == t.id
-    t.status = "done"
-    store.save(t)
-    assert dashboard.active_row(store) is None
-    assert not dashboard.load_rows(store, None)[0].active

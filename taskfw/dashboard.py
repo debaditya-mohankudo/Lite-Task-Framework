@@ -15,7 +15,6 @@ import colorsys
 import curses
 import hashlib
 import os
-import sqlite3
 import sys
 import textwrap
 import time
@@ -27,11 +26,6 @@ from taskfw.task import Task
 
 LIMIT = 10
 REFRESH_SECONDS = 5
-
-#: The hook server's event log. The active task is held only in the MCP server's
-#: memory (taskfw/store.py), so another process cannot ask for it; the log's most
-#: recent `tasks__set_active` row is the closest readable record.
-SERVER_MEMORY_DB = os.environ.get("CLAUDE_SERVER_MEMORY_DB", os.path.expanduser("~/.claude/server_memory.sqlite"))
 
 BUTTON = "[ Refresh ]"
 SWATCH_X, TEXT_X = 1, 4  # inside the left border: two cells for the colour swatch, one space
@@ -74,25 +68,6 @@ _STATUS_PAIR = {"done": 1, "open": 2, "blocked": 3}
 class Row:
     task: Task
     commits: int
-    active: bool = False
-
-
-def active_task_id(db: str = SERVER_MEMORY_DB) -> str | None:
-    """Id of the task most recently activated in any session, or None.
-
-    That is "last activated", not "currently active": finishing a task does not
-    clear it, so the callers treat a done task as no active task.
-    """
-    try:
-        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=1)
-        try:
-            row = conn.execute("SELECT ref FROM server_memory WHERE type='task' AND ref!='' "
-                               "ORDER BY ts DESC LIMIT 1").fetchone()
-        finally:
-            conn.close()
-    except sqlite3.Error:
-        return None
-    return row[0] if row else None
 
 
 def short_scope(scope: str) -> str:
@@ -102,26 +77,15 @@ def short_scope(scope: str) -> str:
 
 def load_rows(store: TaskStore, scope: str | None, limit: int = LIMIT) -> list[Row]:
     """The `limit` most recently updated tasks of any status, with commit counts."""
-    active = active_task_id()
     tasks = store.list(status=None, scope=scope, limit=limit)
-    return [Row(t, len(store.commits(t.id)), t.id == active and t.status != "done") for t in tasks]
-
-
-def active_row(store: TaskStore) -> Row | None:
-    """The active task as a row, even when it is not among the latest few."""
-    tid = active_task_id()
-    task = store.get(tid) if tid else None
-    if not task or task.status == "done":
-        return None
-    return Row(task, len(store.commits(task.id)), True)
+    return [Row(t, len(store.commits(t.id))) for t in tasks]
 
 
 def summary_line(row: Row, width: int) -> str:
     t = row.task
     done, total = t.progress
     kind = "E" if t.epic else " "
-    mark = "▶" if row.active else " "
-    left = f"{mark}{t.id[:8]} {kind} {t.status:<7} {done}/{total} "
+    left = f" {t.id[:8]} {kind} {t.status:<7} {done}/{total} "
     right = f" {short_scope(t.scope):<14.14} {t.updated_at[5:16]}"
     room = max(width - len(left) - len(right), 10)
     title = t.title if len(t.title) <= room else t.title[: room - 1] + "…"
@@ -177,19 +141,13 @@ def scroll_window(total: int, avail: int, offset: int) -> tuple[int, int]:
     return (m := max(min(offset, total - avail), 0)), m + min(avail, total)
 
 
-def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: Row | None, loaded: str,
+def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, loaded: str,
           dscroll: int = 0) -> int:
     """Draw one frame; returns the details scroll offset after clamping."""
     scr.erase()
     h, w = scr.getmaxyx()
     mode = "all projects" if all_scopes else "this project"
     scr.addnstr(0, 0, f" taskfw · last {LIMIT} tasks · {mode}", w - 1, curses.A_BOLD)
-    if active:
-        t = active.task
-        scr.addnstr(1, 0, f" active ▶ {t.id[:8]} [{t.status}] {short_scope(t.scope)} · {t.title}", w - 1,
-                    curses.color_pair(4) | curses.A_BOLD)
-    else:
-        scr.addnstr(1, 0, " active · none recorded", w - 1, curses.A_DIM)
     stamp = f"{loaded} "
     if w > len(BUTTON) + len(stamp) + 4:
         scr.addnstr(0, w - 1 - len(BUTTON), BUTTON, len(BUTTON), curses.A_REVERSE)
@@ -247,14 +205,13 @@ def _run(scr, store: TaskStore, scope: str) -> None:
     curses.init_pair(4, curses.COLOR_CYAN, -1)
     curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_PRESSED)
     scr.timeout(REFRESH_SECONDS * 1000)
-    all_scopes, sel, rows, error, active, loaded = True, 0, [], "", None, ""
+    all_scopes, sel, rows, error, loaded = True, 0, [], "", ""
     dscroll, shown = 0, ""
     reload = True
     while True:
         if reload:
             try:
                 rows, error = load_rows(store, None if all_scopes else scope), ""
-                active = active_row(store)
                 loaded = time.strftime("%H:%M:%S")
             except Exception as exc:  # a locked DB must not kill the view
                 error = f"· read failed: {exc}"
@@ -262,7 +219,7 @@ def _run(scr, store: TaskStore, scope: str) -> None:
         current = rows[sel].task.id if rows else ""
         if current != shown:  # a different task starts at the top of its brief
             dscroll, shown = 0, current
-        dscroll = _draw(scr, rows, sel, all_scopes, error, active, loaded, dscroll)
+        dscroll = _draw(scr, rows, sel, all_scopes, error, loaded, dscroll)
         key = scr.getch()
         reload = True
         if key == ord("q"):
