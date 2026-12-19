@@ -81,7 +81,7 @@ def active_task_id(db: str = SERVER_MEMORY_DB) -> str | None:
     """Id of the task most recently activated in any session, or None.
 
     That is "last activated", not "currently active": finishing a task does not
-    clear it, so the dashboard shows the task's status beside it.
+    clear it, so the callers treat a done task as no active task.
     """
     try:
         conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=1)
@@ -104,14 +104,16 @@ def load_rows(store: TaskStore, scope: str | None, limit: int = LIMIT) -> list[R
     """The `limit` most recently updated tasks of any status, with commit counts."""
     active = active_task_id()
     tasks = store.list(status=None, scope=scope, limit=limit)
-    return [Row(t, len(store.commits(t.id)), t.id == active) for t in tasks]
+    return [Row(t, len(store.commits(t.id)), t.id == active and t.status != "done") for t in tasks]
 
 
 def active_row(store: TaskStore) -> Row | None:
     """The active task as a row, even when it is not among the latest few."""
     tid = active_task_id()
     task = store.get(tid) if tid else None
-    return Row(task, len(store.commits(task.id)), True) if task else None
+    if not task or task.status == "done":
+        return None
+    return Row(task, len(store.commits(task.id)), True)
 
 
 def summary_line(row: Row, width: int) -> str:

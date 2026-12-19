@@ -55,3 +55,23 @@ def test_scroll_window_clamps_to_the_text():
     assert scroll_window(6, 10, 3) == (0, 6)  # a brief that fits is unchanged
     start, end = scroll_window(6, 0, 3)
     assert start == end  # no room: nothing is drawn
+
+
+def test_done_latest_task_shows_no_active(tmp_path, monkeypatch):
+    import sqlite3
+    from taskfw import dashboard
+    db = tmp_path / "sm.db"
+    c = sqlite3.connect(db)
+    c.execute("CREATE TABLE server_memory (ts REAL, type TEXT, ref TEXT)")
+    store = TaskStore(tmp_path / "t.db")
+    t = Task(title="t", status="open")
+    store.save(t)
+    c.execute("INSERT INTO server_memory VALUES (1,'task',?)", (t.id,))
+    c.commit(); c.close()
+    monkeypatch.setattr(dashboard, "SERVER_MEMORY_DB", str(db))
+    monkeypatch.setattr(dashboard.active_task_id, "__defaults__", (str(db),))
+    assert dashboard.active_row(store).task.id == t.id
+    t.status = "done"
+    store.save(t)
+    assert dashboard.active_row(store) is None
+    assert not dashboard.load_rows(store, None)[0].active
