@@ -324,6 +324,45 @@
       "name": "context-bundle-trim-behavior-pinned",
       "related": []
     },
+    "dashboard-tui": {
+      "confidence": 0.8,
+      "contracts": [
+        "Never writes: it opens TaskStore only to list/get/commits, so it is safe beside a running MCP server.",
+        "The active task is held only in the MCP server's memory (TaskStore._active), so another process cannot ask for it; active_task_id() reads the newest type='task' row of the hook server's ~/.claude/server_memory.sqlite (CLAUDE_SERVER_MEMORY_DB) read-only. It is 'last activated', not 'currently active': finishing a task does not clear it, so the status is shown beside it.",
+        "Per-task colour is a hash of the task id (task_rgb). Under kitty (KITTY_WINDOW_ID or TERM containing kitty) it is drawn with graphics-protocol 1x1 images after curses flushes, q=2 so no replies land on stdin; each frame first deletes the last (a=d,d=A). Elsewhere it is a 256-colour block."
+      ],
+      "created_at": "2026-12-19T06:13:57.176819+00:00",
+      "description": "Read-only curses dashboard (taskfw-dashboard): the 10 most recently updated tasks with a brief of the selected one, the last-activated task, scope, a clickable Refresh button, and a per-task colour swatch.",
+      "evidence": [
+        "tests/test_dashboard.py"
+      ],
+      "invariants": [
+        "Stdlib only: curses, sqlite3, base64, colorsys. No new dependency.",
+        "ESC is not a quit key: an unparsed mouse sequence arrives as ESC and would exit the view."
+      ],
+      "last_validated": "2026-12-19T06:13:57.177240+00:00",
+      "module": "taskfw/dashboard.py",
+      "name": "dashboard-tui",
+      "related": []
+    },
+    "dashboard-tui-tested": {
+      "confidence": 0.8,
+      "contracts": [
+        "save() stamps updated_at itself, so ordering tests must set it with SQL after saving, not on the Task."
+      ],
+      "created_at": "2026-12-19T06:14:35.150259+00:00",
+      "description": "Tests for the pure parts of the dashboard: newest-first/capped row loading, line widths and checklist rendering, last-activated lookup, short scope names, stable per-task colour and well-formed kitty graphics commands. The curses loop itself is smoke-checked in a pty, not unit-tested.",
+      "evidence": [],
+      "invariants": [
+        "Nothing here opens the real tasks.db or server_memory.sqlite; both use tmp_path."
+      ],
+      "last_validated": "2026-12-19T06:14:35.151073+00:00",
+      "module": "tests/test_dashboard.py",
+      "name": "dashboard-tui-tested",
+      "related": [
+        "dashboard-tui"
+      ]
+    },
     "db-migration-destructive-sql-impossible-by-test": {
       "confidence": 0.8,
       "contracts": [],
@@ -2211,6 +2250,6 @@
     "note": "Architectural concepts, one or more per module. Ground truth is the code; this is a durable summary of what each module promises and what must stay true of it. The SysML model under models/ is derived FROM this, never the reverse — code -> concepts -> model, one direction only.",
     "repo": "task-framework",
     "seeded_at": "2026-08-01",
-    "updated_at": "2026-12-14T00:23:33.042524+00:00"
+    "updated_at": "2026-12-19T06:14:35.151122+00:00"
   }
 }
