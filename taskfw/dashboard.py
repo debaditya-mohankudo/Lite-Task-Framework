@@ -34,7 +34,7 @@ REFRESH_SECONDS = 5
 SERVER_MEMORY_DB = os.environ.get("CLAUDE_SERVER_MEMORY_DB", os.path.expanduser("~/.claude/server_memory.sqlite"))
 
 BUTTON = "[ Refresh ]"
-SWATCH_X, TEXT_X = 0, 3  # two cells for the colour swatch, one space
+SWATCH_X, TEXT_X = 1, 4  # inside the left border: two cells for the colour swatch, one space
 KITTY = bool(os.environ.get("KITTY_WINDOW_ID")) or "kitty" in os.environ.get("TERM", "")
 
 
@@ -144,6 +144,31 @@ def detail_lines(row: Row, width: int) -> list[str]:
     return out
 
 
+_CORNERS = {"┌": "ACS_ULCORNER", "┐": "ACS_URCORNER", "└": "ACS_LLCORNER", "┘": "ACS_LRCORNER"}
+
+
+def _edge(scr, y: int, w: int, left: str, right: str, title: str = "") -> None:
+    """A horizontal box edge spanning columns 0..w-2 (the last column is left free for curses).
+
+    Drawn with ACS characters, not a run of "─": ncurses compresses a repeated
+    multi-byte glyph into a repeat-count escape that kitty renders as nothing.
+    """
+    if w < 4 or y < 0:
+        return
+    dim = curses.A_DIM
+    scr.hline(y, 1, curses.ACS_HLINE | dim, w - 3)
+    scr.addch(y, 0, getattr(curses, _CORNERS[left]) | dim)
+    scr.addch(y, w - 2, getattr(curses, _CORNERS[right]) | dim)
+    if title:
+        scr.addnstr(y, 2, f" {title} ", w - 5, dim)
+
+
+def _sides(scr, y: int, w: int) -> None:
+    if w >= 4:
+        scr.addch(y, 0, curses.ACS_VLINE | curses.A_DIM)
+        scr.addch(y, w - 2, curses.ACS_VLINE | curses.A_DIM)
+
+
 def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: Row | None, loaded: str) -> None:
     scr.erase()
     h, w = scr.getmaxyx()
@@ -161,14 +186,16 @@ def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: 
         scr.addnstr(0, w - 1 - len(BUTTON) - len(stamp), stamp, len(stamp), curses.A_DIM)
     scr.addnstr(h - 1, 0, " ↑↓ select   r/F5 refresh   a scope   q quit " + error, w - 1, curses.A_DIM)
     swatches: list[tuple[int, int, tuple[int, int, int]]] = []
+    _edge(scr, 2, w, "┌", "┐", "tasks")
     for i, row in enumerate(rows):
         y = 3 + i
         if y >= h - 3:
             break
+        _sides(scr, y, w)
         attr = curses.color_pair(_STATUS_PAIR.get(row.task.status, 0))
         if i == sel:
             attr |= curses.A_REVERSE
-        scr.addnstr(y, TEXT_X, summary_line(row, w - 1 - TEXT_X), w - 1 - TEXT_X, attr)
+        scr.addnstr(y, TEXT_X, summary_line(row, w - 2 - TEXT_X), w - 2 - TEXT_X, attr)
         if KITTY:
             swatches.append((y, SWATCH_X, task_rgb(row.task.id)))
         else:
@@ -177,12 +204,16 @@ def _draw(scr, rows: list[Row], sel: int, all_scopes: bool, error: str, active: 
                 curses.init_pair(pair, -1, _xterm256(task_rgb(row.task.id)))
                 scr.addnstr(y, SWATCH_X, "  ", 2, curses.color_pair(pair))
     if rows:
-        top = 4 + len(rows)
-        scr.addnstr(top - 1, 0, "─" * (w - 1), w - 1, curses.A_DIM)
-        for j, line in enumerate(detail_lines(rows[sel], w - 3)):
-            if top + j >= h - 1:
+        _edge(scr, 3 + len(rows), w, "└", "┘")
+        top = 5 + len(rows)
+        _edge(scr, top - 1, w, "┌", "┐", "details")
+        for y in range(top, h - 2):
+            _sides(scr, y, w)
+        for j, line in enumerate(detail_lines(rows[sel], w - 6)):
+            if top + j >= h - 2:
                 break
-            scr.addnstr(top + j, 1, line, w - 2, curses.A_BOLD if j == 0 else 0)
+            scr.addnstr(top + j, 2, line, w - 5, curses.A_BOLD if j == 0 else 0)
+        _edge(scr, h - 2, w, "└", "┘")
     else:
         scr.addnstr(3, 1, "no tasks", w - 2)
     scr.refresh()
