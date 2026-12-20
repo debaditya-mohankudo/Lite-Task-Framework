@@ -8,9 +8,7 @@ repo: ~/workspace/task-framework/.claude/skills/task-implementation/SKILL.md
 deployed: ~/.claude/skills/task-implementation/SKILL.md
 ---
 
-Grooming removed the uncertainty. This is about not reintroducing it.
-
-The reasoning lives in [04-implementation.md](../../../docs/methodology/04-implementation.md).
+Grooming removed the uncertainty. This is about not reintroducing it. The reasoning lives in [04-implementation.md](../../../docs/methodology/04-implementation.md).
 
 ```
 /task-grooming  →  implement (this skill)  →  /task-introspection
@@ -20,13 +18,7 @@ In effect for any active task. Also reach for it when the user says "just implem
 
 ## Start
 
-Use the supplied `task_id`. If none was given, read the active task with
-`tasks__active()` instead of guessing. `tasks__set_active` is a single
-ephemeral pointer, not a stack: it replaces whatever was active, in memory
-only, and does not survive a restart. Nothing there is destructive and there
-is no confirmation to pass — but nothing is pushed underneath either, so a
-task you displace is not restored when this one finishes. If you are stepping
-away from another task, that is the moment to note where you left it.
+Use the supplied `task_id`; if none was given, read `tasks__active()` rather than guessing. `tasks__set_active` is a single in-memory pointer, not a stack: a task you displace is not restored, so note where you left it if you are stepping away from one.
 
 ```python
 tasks__set_active(task_id)
@@ -34,29 +26,13 @@ tasks__log_skill_invocation(skill="task-implementation/start", task_id=task_id)
 tasks__context(task_id)     # read the grooming findings before writing code
 ```
 
-The grooming findings are the point. Reading the title and starting to type discards the pass that was just paid for.
+## Working rules
 
-## Specify before implementing, when the output shape is the hard part
-
-If the difficulty is *what a thing returns* rather than how it works, write the contract in prose first — sections, ordering, limits, failure behaviour — then implement against it.
-
-This turns coding into transcription: no design happens mid-implementation, and tests get written against the stated contract rather than against whatever the code turned out to do. It is the single highest-leverage habit in this loop.
-
-## Be behavioural, not detail-oriented
-
-Lead with what a user or caller can observe: the outcome, boundaries, failure behaviour, and invariants that must hold. Implementation details are a means to that end, not the contract. Prefer guidance and tests that leave room for a better internal design while pinning the behaviour that matters.
-
-When deciding whether to add detail, ask whether it changes an observable promise. If it does not, keep it flexible unless it is needed to make the work safe, understandable, or consistent with an established convention.
-
-## Prefer removing a failure mode over policing it
-
-The recurring technique in this codebase, and worth reaching for first:
-
-- A value derived on read cannot drift from its source, so no reconciliation is needed.
-- A migration function with no destructive code path cannot perform a destructive migration, so no review vigilance is needed.
-- A typed field cannot be a malformed section, so no body validator is needed.
-
-Before writing a check, ask whether the thing being checked needs to be representable at all. Deleting the failure mode is cheaper than detecting it, forever.
+- **Specify first when the output shape is the hard part.** If the difficulty is what a thing returns, write the contract in prose (sections, ordering, limits, failure behaviour) before implementing, and test against it.
+- **Be behavioural.** Lead with what a caller can observe — outcome, boundaries, failure behaviour, invariants. Add implementation detail only where it changes an observable promise or is needed for safety, clarity or an established convention.
+- **Remove a failure mode rather than police it.** Before writing a check, ask whether the bad state needs to be representable at all (derive on read, delete the destructive path, type the field).
+- **Stay in scope.** Record adjacent improvements as new tasks.
+- **Surprises:** stop and write it down before continuing — in a decision, in `notes`, or for introspection.
 
 ## Log decisions as they happen
 
@@ -65,13 +41,7 @@ tasks__log_skill_invocation(skill="task-implementation/decision", task_id=task_i
 tasks__add_decision(task_id, "Chose X over Y because Z.")
 ```
 
-Not at the end — at the moment. A decision recorded later is reconstructed, and reconstruction quietly rewrites the reasoning into whatever now seems sensible.
-
-Log one when you chose between real alternatives, rejected the obvious approach, were forced by a constraint, or did something that will look wrong to someone who was not there.
-
-## When something surprises you
-
-Stop and write it down before continuing. A surprise mid-task is the cheapest knowledge you will get all day, and it evaporates within the hour. It belongs in a decision, in `notes`, or in the introspection report.
+At the moment, not at the end. Log one when you chose between real alternatives, rejected the obvious approach, were forced by a constraint, or did something that will look wrong to someone who was not there.
 
 ## Check off deliverables as they land
 
@@ -80,9 +50,7 @@ tasks__log_skill_invocation(skill="task-implementation/check-item", task_id=task
 tasks__check_item(task_id, index=..., done=True)
 ```
 
-The moment an item is actually done — not batched right before `tasks__finish`. A task whose real work landed but whose checklist still reads all-unchecked is indistinguishable from the outside from a task with no progress: "done" and "empty" look the same until someone actually reads it.
-
-If an item can't be checked off — a decision is still open, or what it asked for changed mid-task — say so. Leave it unchecked and log why with `tasks__add_decision` or in `notes`. An unresolved item with no explanation reads as forgotten; one with a stated reason reads as a deliberate open question.
+The moment an item is done, not batched before `tasks__finish`. If one cannot be checked off (a decision is open, or what it asked for changed), leave it unchecked and log why with `tasks__add_decision` or in `notes`.
 
 ## The loop
 
@@ -90,65 +58,30 @@ If an item can't be checked off — a decision is still open, or what it asked f
 tasks__log_skill_invocation(skill="task-implementation/the-loop", task_id=task_id)
 ```
 
-1. **Understand** — objective, subsystem, existing patterns, constraints. If uncertainty is high, search; if low, implement. Stop searching once you know enough.
-2. **Think** — smallest next change, expected outcome, how you will validate it.
-3. **Implement** — prefer existing abstractions and conventions. Avoid unrelated cleanup and speculative improvement.
-4. **Validate** — immediately. Never build on an unverified assumption.
-5. **Reflect** — did reality match expectation? Replan if not.
+Understand (search while uncertain, stop once you know enough) → think (smallest next change, expected outcome, how to validate) → implement (existing abstractions; no unrelated cleanup) → validate immediately, never building on an unverified assumption → reflect, and replan if reality differed. Warning signs: repeated searches or edits without progress, expanding scope, unrelated refactoring, changes without validation, debugging without a hypothesis, polishing after the objective is met.
 
 ## Tests
 
-Test the contract, not the implementation. A test asserting what the code already does is a change-detector; one asserting the promise is a regression test.
-
-**Test what fails silently** — logging, fail-open paths, idempotence. Anything whose failure produces no error is exactly what needs a test, because nothing else will ever tell you it broke.
-
-Verify against reality where the cost is small. A real temporary git repository catches what a mocked subprocess cannot, and a live end-to-end run catches what assertions do not.
-
-## When a test fails, decide which side is wrong
-
-Sometimes the test encodes an assumption the design deliberately contradicts. Do not reflexively change the implementation to satisfy it. Ask which one expresses the intended behaviour, then fix the other — and if the design was right, add a test pinning the interaction so the next person does not have the same argument.
+Test the contract, not the implementation. Test what fails silently — logging, fail-open paths, idempotence. Verify against reality where cheap (a real temporary git repo, a live end-to-end run). When a test fails, decide which side expresses the intended behaviour and fix the other; if the design was right, add a test pinning the interaction.
 
 ## Read the logs before you close
 
 ```python
 tasks__log_skill_invocation(skill="task-implementation/check-logs", task_id=task_id)
-tasks__logs(limit=100)   # then scan the messages — see the level trap below
+tasks__logs(limit=100)   # scan the messages
 ```
 
-Why this step exists is in [04-implementation.md](../../../docs/methodology/04-implementation.md#read-the-logs-before-you-close). What to look for:
+Look for `tool=<name> ERROR <Type>: <msg>` (a call raised and you may have carried on from a result that never existed), `DENY` / `REFUSE` (a rule refused something you may have read as a no-op), and `check_item … waited=<n>s`.
 
-- **`tool=<name> ERROR <Type>: <msg>`** — a call raised; you may have carried on from a result that never existed.
-- **`DENY` / `REFUSE`** — a rule refused something; check it wasn't read as a no-op.
-- **`check_item … waited=<n>s`** — the gap between a decision and the item it answered being ticked. Nothing reads it automatically.
-
-**Do not reach for `tasks__logs(level="ERROR")` to find failed tool calls.** It
-will come back nearly empty and read as a clean run. `tool_called.__exit__` in
-`taskfw/dispatcher/chassis.py` logs a failure at level **INFO** — ERROR is text
-inside the message, not the row's level. The same holds for `REFUSE` lines.
-Pull the recent rows and scan them; filter by `logger` when you want one
-subsystem.
+**Do not use `tasks__logs(level="ERROR")` to find failed tool calls.** It comes back nearly empty and reads as clean: failures are logged at level **INFO** (`tool_called.__exit__` in `taskfw/dispatcher/chassis.py`), with ERROR only inside the message; `REFUSE` lines likewise. Pull recent rows and scan them, filtering by `logger` for one subsystem.
 
 ## Finish
 
-Commit first, with `/commit`: it cites `task:<id>`, and a host hook may link the commit to the task. Check that `tasks__context` shows the sha under `commits`. If it is missing, call `tasks__add_commit(task_id, sha, repo)`. `python -m taskfw.backfill` re-derives any missed link from git history.
-
-Then close the task on what actually landed:
+Commit first with `/commit`, which cites `task:<id>`; a host hook may link the commit. Check that `tasks__context` shows the sha under `commits`; if not, call `tasks__add_commit(task_id, sha, repo)` (`python -m taskfw.backfill` rebuilds missed links). Never cite a task the work does not belong to.
 
 ```python
 tasks__log_skill_invocation(skill="task-implementation/finish", task_id=task_id)
 tasks__finish(task_id, reason="what actually shipped")
 ```
 
-The checklist should already be checked off by now (see above) — this call closes the task, it does not reconcile it.
-
-State outcomes plainly. If tests fail, say so. If a step was skipped, say that. A `reason` that overstates what landed is worse than none, because it will be believed.
-
-## Warning signs
-
-Repeated searches without implementation; repeated edits to the same code; expanding scope; unrelated refactoring; changes without validation; debugging without a hypothesis; polishing after the objective is met.
-
-## Principles
-
-**Reduce uncertainty before increasing complexity** — never stack unknowns. **Search with purpose** — to answer a question, then stop. **Prefer evidence over intuition** — code, tests, logs, runtime behaviour. **Specify behaviour, not incidental detail** — preserve observable promises while leaving internals free to improve. **Keep momentum** — many small verified steps beat one large speculative change. **Replan when evidence changes** — plans guide execution, they do not constrain learning. **Stay in scope** — record adjacent improvements as new tasks. **Finish decisively** — completion means implemented, validated, and remaining risks recorded.
-
-Clarity over cleverness. Completion over perfection.
+The checklist should already be checked off; this closes the task, it does not reconcile it. State outcomes plainly: if tests fail or a step was skipped, say so. A `reason` that overstates what landed is worse than none.

@@ -199,6 +199,13 @@ a later task, or about how someone will behave afterwards, cannot be seen by
 this task's introspection, so it defaults to `wrong`. Such predictions belong
 in `other` or in a follow-up task.
 
+If a risk names its own check ("falsifiable by listing X after the change"),
+add that check as a `resolution` verification item too. Implementation reads
+the checklist, not the risk text, so a check that lives only inside the risk
+gets run at grading time, after the bug has shipped (task:685aab32: a
+declared-versus-inferred cadence listing was never run, and five daily price
+series shipped as never-overdue `event`).
+
 ## Grooming is not starting
 
 A groomed task is not an active one. Do not leave it half-implemented because

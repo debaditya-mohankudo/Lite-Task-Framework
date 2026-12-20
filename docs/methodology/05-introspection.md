@@ -11,9 +11,12 @@ makes grooming decorative, because ungraded predictions teach nothing.
 
 `tasks__context` holds what was decided and recorded. It does not hold the
 diffs, and its `commits` section holds only links someone made with
-`tasks__add_commit` — nothing records them automatically, so a raw
-`git commit` leaves the section empty even when a correctly tagged commit
-exists. Compare it against `git log --grep "task:<id>"` and link any sha the
+`tasks__add_commit`. taskfw records none itself; a host hook may link commits
+made inside a session, but not ones typed in a terminal or ones the hook
+missed, so a raw `git commit` can leave the section empty even when a
+correctly tagged commit exists. Where such a hook is installed, a missing link
+on a Claude-made commit means it did not fire, which is worth recording as a
+surprise. Compare it against `git log --grep "task:<id>"` and link any sha the
 bundle lacks. An empty section otherwise reads as "nothing shipped", and the
 grading that follows is done against the wrong evidence.
 
@@ -90,7 +93,9 @@ change grooming itself, not just to note the miss.
 tasks__grooming_accuracy(limit=25, scope="<the task's scope>")
 ```
 
-Scope it to the task's own project, as grooming does. A store may be shared by
+Scope it to the task's own project, as grooming does, with the `scope` the
+task bundle shows — not `"."`, which resolves against the directory the
+server was launched in and may be a different repo. A store may be shared by
 several repositories, and an unscoped tally reads another project's pattern as
 this one's — which is worse than no tally, because it is believed.
 
@@ -224,8 +229,9 @@ Concept list fields merge by exact string, so a reworded entry sits beside the
 one it replaces until the old text is retracted explicitly. A concept is
 flagged, never deleted unilaterally — the same standard as stale memories.
 
-Where a task deleted or renamed a symbol, another concept's evidence may still
-cite it. That concept was not this task's, so nothing else surfaces it; check
+Where a repo has a `symbol_resolver.py` (the `file:symbol` evidence convention;
+task-framework has none), a task that deleted or renamed a symbol can leave another concept's evidence
+citing it. That concept was not this task's, so nothing else surfaces it; check
 the citations into files this task touched, and no wider.
 
 ## Write decisions down properly

@@ -89,6 +89,22 @@ for changed mid-task — say so. Leave it unchecked and log why with
 reads as forgotten; one with a stated reason reads as a deliberate open
 question.
 
+## The loop
+
+Understand (search while uncertainty is high, stop once you know enough),
+think (the smallest next change, the expected outcome, how it will be
+validated), implement (existing abstractions and conventions; no unrelated
+cleanup or speculative improvement), validate immediately (never build on an
+unverified assumption), reflect (did reality match expectation? replan if not).
+
+Warning signs that the loop has broken: repeated searches without
+implementation, repeated edits to the same code, expanding scope, unrelated
+refactoring, changes without validation, debugging without a hypothesis,
+polishing after the objective is met. The principles behind it: reduce
+uncertainty before increasing complexity; prefer evidence over intuition; keep
+momentum with small verified steps; replan when evidence changes; stay in scope
+and record adjacent improvements as new tasks; finish decisively.
+
 ## Tests
 
 Test the contract, not the implementation. A test that asserts what the code
@@ -130,6 +146,14 @@ the caller asked. Nothing failed and nothing logged an error; only the store's
 unchanged state disagreed. Introspection reads the logs too, but reading them
 here is reading them while you can still act on what they say.
 
+**The level trap.** Do not filter `tasks__logs(level="ERROR")` to find failed
+tool calls: it comes back nearly empty and reads as a clean run. The tool
+wrapper (`tool_called.__exit__` in `taskfw/dispatcher/chassis.py`) logs a failure
+at level INFO, with `ERROR <Type>: <msg>` as text inside the message, and
+`REFUSE` lines are the same. Pull the recent rows and scan the messages,
+filtering by `logger` for one subsystem. The `check_item … waited=<n>s` figure
+is the gap between a decision and the item it answered being ticked.
+
 ## Commit, and link the commit
 
 Every commit cites `task:<id>`: the commit→task edge is how `tasks__context`
@@ -138,10 +162,13 @@ that is supposed to learn from it. Never cite a task the work does not belong
 to — a false edge is worse than a missing one, because a missing one is
 visible as missing.
 
-Citing is not linking. Nothing watches git and records the edge; after the
-commit, call `tasks__add_commit` yourself. A pre-commit gate would make this a
-rule, and it deliberately is not one — so it only exists if you make it.
-Missed links can be rebuilt from git history (`python -m taskfw.backfill`),
+Citing is not linking. taskfw itself watches nothing and ships no hook
+(task:e60e2713); a host may add one that records the edge when it sees a commit,
+but only for commits made inside a session it observes, and only by following
+simple `cd` / `git -C` forms. So after the commit, check that `tasks__context`
+shows the sha under `commits`, and call `tasks__add_commit` yourself if it does
+not. A pre-commit gate would make linking a rule, and it deliberately is not
+one. Missed links can be rebuilt from git history (`python -m taskfw.backfill`),
 which keeps the record recoverable, but that is the recovery path, not a
 substitute.
 

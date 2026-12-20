@@ -77,7 +77,6 @@
     {"subject": "tasks__log_skill_invocation", "predicate": "used_by", "object": "task-grooming"},
     {"subject": "tasks__list", "predicate": "used_by", "object": "task-grooming"},
     {"subject": "tasks__search", "predicate": "used_by", "object": "task-grooming"},
-    {"subject": "tasks__create", "predicate": "used_by", "object": "task-grooming"},
     {"subject": "tasks__update", "predicate": "used_by", "object": "task-grooming"},
     {"subject": "tasks__add_introspection", "predicate": "used_by", "object": "task-grooming"},
     {"subject": "tasks__link", "predicate": "used_by", "object": "task-grooming"},
