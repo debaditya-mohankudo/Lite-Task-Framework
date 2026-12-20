@@ -44,9 +44,11 @@ implementation sketch was followed exactly.
 
 ## What each field is for
 
-**title** — how the task appears in every list. Specific beats short: "fix
-logging" tells a future reader nothing, "logging never named the task id"
-tells them the whole story.
+**title** — how the task appears in every list, and what full-text search
+scores against. Specific beats short: "fix logging" tells a future reader
+nothing, "logging never named the task id" tells them the whole story. Name the
+module, the thing changing and the reason; an activity such as "run tests" is
+not a task, and a vague title will not surface as a neighbour for related work.
 
 **motivation** — why, not what. The single most valuable field six months
 later, and the one most often left thin. Say what breaks if this is not done.
