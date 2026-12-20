@@ -174,7 +174,7 @@ concept__upsert(repo="<abs repo path>",
     remove={"invariants": ["<old wording, exact>"]})
 ```
 
-`remove` works on `contracts`, `invariants`, `evidence` and `related`. If the response has `not_found`, the stale entry is still there under different wording; fix and retry. An explicit empty list clears a field. Do not hand-edit `concepts.json`.
+`remove` works on `contracts`, `invariants`, `evidence` and `related`, and runs before the payload merges in. If the response has `not_found`, the stale entry is still there under different wording; fix and retry. An explicit empty list clears a field. Do not hand-edit `concepts.json`.
 
 **Evidence sanctity — only in a repo with a `symbol_resolver.py`** (task-framework has none; skip to Step 9). For every file this task deleted, moved, or renamed a top-level symbol in, grep `concepts.json` for citations into it and re-resolve them (`parse_citation()`, then `resolve_symbol(repo_root, file, symbol)`; a bare file citation only needs `Path(file).exists()`). A stale citation is fixed or dropped via `remove={"evidence": [...]}`; a concept describing code that is gone is flagged to the user, **never deleted unilaterally**. Stay scoped to the touched files.
 

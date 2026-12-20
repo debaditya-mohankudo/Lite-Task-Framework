@@ -114,7 +114,7 @@ tasks__update(task_id, grooming={
 
 The shape is typed: an unknown key is refused. `hidden_assumptions` is something believed and left unverified; `open_questions` is something known to be unknown (`blocking: true` when work cannot start without the answer). Add an entry only where the distinction changes what happens next.
 
-`grooming` merges per key: a key you pass replaces that key, a key you omit is unchanged. **Clear a fully-resolved key with `[]`**, or its stale findings stay live. Fixing the checklist, `files` or `motivation` is repair and encouraged; findings go in `grooming`. A task is groomed when its `grooming` is non-empty — there is no flag. If nothing needs changing, still write the findings and say "ready as-is".
+`grooming` merges per key: a key you pass replaces that key, a key you omit is unchanged. **Clear a fully-resolved key with `[]`**, or its stale findings stay live; a finding worth keeping only as history moves to `prior_art`. Fixing the checklist, `files` or `motivation` is repair and encouraged; findings go in `grooming`. A task is groomed when its `grooming` is non-empty — there is no flag. If nothing needs changing, still write the findings and say "ready as-is".
 
 ## Risks must be falsifiable
 

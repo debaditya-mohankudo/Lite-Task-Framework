@@ -84,4 +84,4 @@ tasks__log_skill_invocation(skill="task-implementation/finish", task_id=task_id)
 tasks__finish(task_id, reason="what actually shipped")
 ```
 
-The checklist should already be checked off; this closes the task, it does not reconcile it. State outcomes plainly: if tests fail or a step was skipped, say so. A `reason` that overstates what landed is worse than none.
+The checklist should already be checked off; this closes the task, it does not reconcile it. Finished means implemented, validated, and remaining risks recorded. State outcomes plainly: if tests fail or a step was skipped, say so. A `reason` that overstates what landed is worse than none.
