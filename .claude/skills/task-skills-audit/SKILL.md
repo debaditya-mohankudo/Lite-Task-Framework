@@ -112,6 +112,16 @@ N found — fix now, or file as a task?
 
 If nothing is found, say so in one line.
 
+## When a fix trims a skill
+
+Run this before committing the trim, with the commit the skill was trimmed from:
+
+```bash
+python3 .claude/skills/task-skills-audit/trim_check.py <base-commit> <skill> [<skill> ...]
+```
+
+It lists each old sentence with no close match in the new skill, as `skill score/doc score sentence`. Read every line: an instruction must be restored to the skill; only reasoning may live in the doc alone. It matches words, not meaning, so read the old version against the new one as well.
+
 ## Rules
 
 - **Run the test first**; spend no judgment on what a parser checks.
