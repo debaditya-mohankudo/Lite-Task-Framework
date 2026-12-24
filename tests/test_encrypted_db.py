@@ -106,3 +106,25 @@ def test_an_encdb_path_python_cannot_load_is_a_clear_error(tmp_path, monkeypatch
     monkeypatch.setenv("TASKFW_ENCDB_PATH", str(src))
     with pytest.raises(encrypted.EncryptedDBError, match="TASKFW_ENCDB_PATH"):
         encrypted._encdb()
+
+
+def test_a_second_open_of_an_encrypted_file_keeps_the_first_ones_wal(enc_path):
+    """The stdlib probe and apsw are separate SQLite libraries that cannot see each other's
+    locks: probing a file apsw holds deleted its WAL, and later writes never reached disk
+    (task:675629ed)."""
+    path, _ = enc_path
+    held = encrypted.open_any(path)
+    held.execute("PRAGMA journal_mode=WAL").fetchall()
+    held.execute("CREATE TABLE lock_probe(x)").fetchall()
+    held.execute("INSERT INTO lock_probe VALUES (1)")
+    held.commit()
+    wal = path.with_name(path.name + "-wal")
+    before = wal.stat().st_ino
+    encrypted.open_any(path).close()
+    assert wal.exists() and wal.stat().st_ino == before
+    held.execute("INSERT INTO lock_probe VALUES (2)")
+    held.commit()
+    fresh = encrypted.open_any(path, readonly=True)
+    assert fresh.execute("SELECT count(*) FROM lock_probe").fetchone()[0] == 2
+    fresh.close()
+    held.close()

@@ -13,8 +13,13 @@ belong to the process, so closing any descriptor on the file drops the locks
 SQLite holds on it for every open connection. Another process that then closes
 its connection believes it is the last one and deletes the WAL, and this process
 keeps writing to the deleted file: every call returns ok and nothing reaches
-disk (task:8b0561d1, 2026-12-24). SQLite is asked instead. An encrypted file is
-still exposed to this, because cli-graph's opener reads the header itself.
+disk (task:8b0561d1, 2026-12-24). SQLite is asked instead.
+
+The stdlib's SQLite and apsw's are separate libraries that cannot see each
+other's locks, so stdlib must not probe a file apsw holds either: closing the
+probe deletes the WAL. open_any() therefore remembers each file it found to be
+ciphertext and goes straight to cli-graph's opener, which reads the header
+without closing the file (task:675629ed).
 """
 from __future__ import annotations
 
@@ -26,6 +31,7 @@ from types import ModuleType
 
 _REPO = Path(__file__).resolve().parents[2]
 _module: ModuleType | None = None
+_ciphertext: set[tuple[int, int]] = set()  # (device, inode) of files found to be encrypted
 
 
 class EncryptedDBError(RuntimeError):
@@ -61,8 +67,18 @@ def open_encrypted(path: Path | str, *, readonly: bool = False, timeout: float =
     return con
 
 
+def _file_id(path: Path | str) -> tuple[int, int] | None:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino
+
+
 def open_any(path: Path | str, *, readonly: bool = False, timeout: float = 5.0):
     """Plain files open with stdlib sqlite3 exactly as before; ciphertext through the shared opener."""
+    if _file_id(path) in _ciphertext:
+        return open_encrypted(path, readonly=readonly, timeout=timeout)
     if readonly:
         con = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True, timeout=timeout)
     else:
@@ -73,5 +89,7 @@ def open_any(path: Path | str, *, readonly: bool = False, timeout: float = 5.0):
         con.close()
         if e.sqlite_errorcode != sqlite3.SQLITE_NOTADB:
             raise
-        return open_encrypted(path, readonly=readonly, timeout=timeout)
+        con = open_encrypted(path, readonly=readonly, timeout=timeout)
+        if (found := _file_id(path)) is not None:
+            _ciphertext.add(found)
     return con

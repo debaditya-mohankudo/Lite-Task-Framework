@@ -438,7 +438,7 @@
         "Every failure to open ciphertext raises EncryptedDBError naming what to fix; any other sqlite3 error on the first read is raised unchanged."
       ],
       "created_at": "2026-11-11T20:07:20.964856+00:00",
-      "description": "Opens tasks.db whether plain or SQLCipher-encrypted. open_any() connects with stdlib sqlite3 first and hands over to cli-graph's mac/encdb.py (loaded by path, one opener and one key file, secrets/memory.key) only when SQLite reports SQLITE_NOTADB. A plain file never loads that module.",
+      "description": "Opens tasks.db whether plain or SQLCipher-encrypted. open_any() connects with stdlib sqlite3 first and hands over to cli-graph's mac/encdb.py (loaded by path, one opener and one key file, secrets/memory.key) only when SQLite reports SQLITE_NOTADB; a file found to be ciphertext is remembered and later opens skip the stdlib probe. A plain file never loads that module.",
       "evidence": [
         "tests/test_encrypted_db.py",
         "tests/test_foundation.py"
@@ -446,9 +446,10 @@
       "invariants": [
         "taskfw holds no copy of the key and no second implementation of the opener.",
         "apsw errors reach callers as sqlite3.OperationalError/IntegrityError, so the FTS5 fallbacks in store.py and memory.py still work on ciphertext.",
-        "This module never open()s the database file itself, not even for its header: closing any descriptor drops the process's POSIX locks, another process then deletes the WAL, and later writes return ok but never reach disk (task:8b0561d1). Ciphertext is still exposed, because encdb's own open_db reads the header and salt."
+        "This module never open()s the database file itself, not even for its header: closing any descriptor drops the process's POSIX locks, another process then deletes the WAL, and later writes return ok but never reach disk (task:8b0561d1).",
+        "stdlib sqlite3 never probes a file already known to be ciphertext: it cannot see apsw's locks, and closing the probe deletes the WAL of the connection apsw holds (task:675629ed)."
       ],
-      "last_validated": "2026-12-24T16:49:58.906696+00:00",
+      "last_validated": "2026-12-24T17:06:21.528531+00:00",
       "module": "taskfw/db/encrypted.py",
       "name": "encrypted-db-opens-through-shared-opener",
       "related": [
@@ -2272,6 +2273,6 @@
     "note": "Architectural concepts, one or more per module. Ground truth is the code; this is a durable summary of what each module promises and what must stay true of it. The SysML model under models/ is derived FROM this, never the reverse — code -> concepts -> model, one direction only.",
     "repo": "task-framework",
     "seeded_at": "2026-08-01",
-    "updated_at": "2026-12-24T16:49:58.906781+00:00"
+    "updated_at": "2026-12-24T17:06:21.528675+00:00"
   }
 }
