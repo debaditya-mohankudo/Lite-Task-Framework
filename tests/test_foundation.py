@@ -7,6 +7,8 @@ discouraged.
 from __future__ import annotations
 
 import sqlite3
+import subprocess
+import sys
 
 import pytest
 
@@ -128,3 +130,43 @@ class TestTableDeclaration:
     def test_create_sql_includes_constraints(self):
         t = Table("x", (Column("id", "TEXT"),), ("PRIMARY KEY (id)",))
         assert "PRIMARY KEY (id)" in t.create_sql()
+
+
+OTHER_PROCESS = """
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.execute("INSERT INTO logs (logger, level, message) VALUES ('other', 'INFO', 'other')")
+con.commit()
+con.close()
+"""
+
+
+class TestLocksSurviveASecondOpen:
+    """A raw open()+close() of the file inside the server released SQLite's POSIX locks.
+
+    The next process to close its connection then deleted the WAL, and every later
+    write by the server went to the deleted file while still returning ok (task:8b0561d1).
+    """
+
+    def test_writes_reach_disk_after_a_second_open_and_another_process_closing(self, tmp_path):
+        path = tmp_path / "tasks.db"
+        held = connect(path)
+        second = connect(path)
+        wal = tmp_path / "tasks.db-wal"
+        before = wal.stat().st_ino
+
+        subprocess.run([sys.executable, "-c", OTHER_PROCESS, str(path)], check=True)
+
+        assert wal.exists() and wal.stat().st_ino == before
+        held.execute("INSERT INTO logs (logger, level, message) VALUES ('held', 'INFO', 'held')")
+        held.commit()
+        # Read from a separate process: this one would see its own orphaned WAL.
+        out = subprocess.run(
+            [sys.executable, "-c",
+             "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("
+             "\"SELECT count(*) FROM logs WHERE logger='held'\").fetchone()[0])", str(path)],
+            check=True, capture_output=True, text=True)
+        assert out.stdout.strip() == "1"
+        second.close()
+        held.close()
+        assert sqlite3.connect(path).execute("PRAGMA integrity_check").fetchone() == ("ok",)

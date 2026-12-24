@@ -6,8 +6,15 @@ there is a single implementation and a single key file (`secrets/memory.key`
 in that repo). Nothing is imported for a plain file.
 
 Location: TASKFW_ENCDB_PATH, else `../cli-graph/mac/encdb.py` next to this repo.
-Every failure raises EncryptedDBError saying what to fix; there is no fallback
-to a plain open, which would only report "file is not a database".
+Every failure to open ciphertext raises EncryptedDBError saying what to fix.
+
+Never open() a live database file here, not even to read its header. POSIX locks
+belong to the process, so closing any descriptor on the file drops the locks
+SQLite holds on it for every open connection. Another process that then closes
+its connection believes it is the last one and deletes the WAL, and this process
+keeps writing to the deleted file: every call returns ok and nothing reaches
+disk (task:8b0561d1, 2026-12-24). SQLite is asked instead. An encrypted file is
+still exposed to this, because cli-graph's opener reads the header itself.
 """
 from __future__ import annotations
 
@@ -17,23 +24,12 @@ import sqlite3
 from pathlib import Path
 from types import ModuleType
 
-PLAIN_HEADER = b"SQLite format 3\x00"
 _REPO = Path(__file__).resolve().parents[2]
 _module: ModuleType | None = None
 
 
 class EncryptedDBError(RuntimeError):
     """The encrypted DB cannot be opened; the message says why."""
-
-
-def is_encrypted(path: Path | str) -> bool:
-    """True when the file exists, is non-empty and is not plain SQLite."""
-    try:
-        with open(path, "rb") as f:
-            head = f.read(len(PLAIN_HEADER))
-    except FileNotFoundError:
-        return False
-    return head not in (b"", PLAIN_HEADER)
 
 
 def _encdb() -> ModuleType:
@@ -67,8 +63,15 @@ def open_encrypted(path: Path | str, *, readonly: bool = False, timeout: float =
 
 def open_any(path: Path | str, *, readonly: bool = False, timeout: float = 5.0):
     """Plain files open with stdlib sqlite3 exactly as before; ciphertext through the shared opener."""
-    if is_encrypted(path):
-        return open_encrypted(path, readonly=readonly, timeout=timeout)
     if readonly:
-        return sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True, timeout=timeout)
-    return sqlite3.connect(str(path), timeout=timeout)
+        con = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True, timeout=timeout)
+    else:
+        con = sqlite3.connect(str(path), timeout=timeout)
+    try:
+        con.execute("PRAGMA schema_version").fetchone()  # the first read of the file
+    except sqlite3.DatabaseError as e:
+        con.close()
+        if e.sqlite_errorcode != sqlite3.SQLITE_NOTADB:
+            raise
+        return open_encrypted(path, readonly=readonly, timeout=timeout)
+    return con

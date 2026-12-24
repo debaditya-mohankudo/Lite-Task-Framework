@@ -39,16 +39,18 @@ def enc_path(tmp_path, monkeypatch):
     out = tmp_path / "tasks.db"
     src.execute("VACUUM INTO ?", (f"{out.as_uri()}?cipher=sqlcipher&hexkey={KEY}",))
     src.close()
-    assert encrypted.is_encrypted(out)
+    assert not out.read_bytes().startswith(b"SQLite format 3")
     yield out, tid
     mod._key_cache.clear()
 
 
-def test_plain_file_is_not_encrypted(tmp_path):
+def test_plain_and_missing_files_open_with_stdlib_sqlite(tmp_path):
     p = tmp_path / "p.db"
-    TaskStore(p).close()
-    assert not encrypted.is_encrypted(p)
-    assert not encrypted.is_encrypted(tmp_path / "missing.db")
+    for _ in range(2):  # missing, then existing
+        con = encrypted.open_any(p)
+        assert isinstance(con, sqlite3.Connection)
+        con.execute("CREATE TABLE IF NOT EXISTS t(x)")
+        con.close()
 
 
 def test_store_reads_and_writes_an_encrypted_file(enc_path):
